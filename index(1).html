@@ -1,0 +1,750 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#090a0f">
+<title>GIFT//UP — Апгрейдер подарков</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://unpkg.com/lucide@latest"></script>
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{--bg:#090a0f;--panel:rgba(20,23,34,.72);--line:rgba(255,255,255,.09);--muted:#858b9d;--green:#10b981;--mint:#34d399;--gold:#f59e0b;--red:#fb5368;--blue:#3b82f6;--purple:#a855f7;--flow1:#10b981;--flow2:#a855f7}
+*{box-sizing:border-box}html{background:var(--bg);color:#f7f8fc;scroll-behavior:smooth}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% -20%,#20213b 0%,transparent 55%),var(--bg);font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;overflow-x:hidden;transition:background .4s}
+button{-webkit-tap-highlight-color:transparent;cursor:pointer}button:disabled{opacity:.42;cursor:not-allowed}
+.bg-flow{position:fixed;inset:-30%;z-index:-3;pointer-events:none;background:conic-gradient(from 0deg at 30% 30%,var(--flow1),transparent 22%,var(--flow2) 45%,transparent 68%,var(--flow1));filter:blur(100px);opacity:.28;animation:bgFlow 14s linear infinite}
+.bg-flow-2{position:fixed;inset:-30%;z-index:-2;pointer-events:none;background:conic-gradient(from 180deg at 70% 70%,var(--flow2),transparent 25%,var(--flow1) 50%,transparent 75%,var(--flow2));filter:blur(110px);opacity:.2;animation:bgFlow2 22s linear infinite}
+@keyframes bgFlow{to{transform:rotate(360deg) scale(1.1)}}
+@keyframes bgFlow2{to{transform:rotate(-360deg) scale(1.15)}}
+.bg-orb{position:fixed;z-index:-1;width:360px;height:360px;border-radius:50%;filter:blur(85px);opacity:.18;pointer-events:none;animation:orb 13s ease-in-out infinite alternate}.orb-a{background:#5335c9;top:8%;left:-190px}.orb-b{background:#087e76;right:-200px;top:45%;animation-delay:-5s}.orb-c{background:#9a4d17;left:35%;bottom:-260px;animation-delay:-8s}
+@keyframes orb{to{transform:translate(90px,-55px) scale(1.25)}}
+.glass{background:var(--panel);border:1px solid var(--line);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:0 18px 55px rgba(0,0,0,.24)}
+.topbar{height:66px;display:flex;align-items:center;justify-content:space-between;padding:0 18px;position:sticky;top:0;z-index:20;background:rgba(9,10,15,.72);backdrop-filter:blur(20px);border-bottom:1px solid rgba(255,255,255,.045)}
+.brand{font-weight:950;letter-spacing:-.06em;font-size:19px}.brand span{color:#5ee8bb}.balance{border:1px solid rgba(245,158,11,.25);background:rgba(245,158,11,.08);border-radius:99px;padding:8px 12px;font-weight:800;font-size:13px;color:#ffd27a;display:flex;align-items:center;gap:6px}
+.icon-btn{width:38px;height:38px;border:1px solid var(--line);background:rgba(255,255,255,.045);border-radius:13px;display:grid;place-items:center;color:#cbd0df}
+main{max-width:760px;margin:0 auto;padding:18px 16px 112px}.screen{display:none;animation:screenIn .4s ease both}.screen.active{display:block}@keyframes screenIn{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:none}}
+.eyebrow{font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:#7e879c;font-weight:800}.section-title{font-size:23px;font-weight:900;letter-spacing:-.045em;margin:4px 0 2px}.sub{color:var(--muted);font-size:12px}
+.slot-row{display:grid;grid-template-columns:1fr 30px 1fr;gap:9px;align-items:center;margin:20px 0 10px}.slot{min-height:132px;border-radius:20px;padding:13px 10px;position:relative;overflow:hidden;text-align:center;transition:.25s}.slot:before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 50% 0%,rgba(255,255,255,.07),transparent 65%);pointer-events:none}.slot-label{font-size:9px;letter-spacing:.16em;color:#8991a5;font-weight:900;text-transform:uppercase}.slot-art{font-size:42px;line-height:1.35;margin:5px 0;filter:drop-shadow(0 7px 12px rgba(0,0,0,.45));animation:float 3s ease-in-out infinite}.slot-name{font-size:11px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.slot-value{font-size:10px;color:#f7c66e;margin-top:3px}.slot-action{font-size:10px;color:#aab3c8;margin-top:5px}.swap{color:#64748b;text-align:center;font-size:20px;animation:spinSlow 8s linear infinite}@keyframes spinSlow{to{transform:rotate(360deg)}}@keyframes float{50%{transform:translateY(-6px)}}
+.slot.selected{border-color:rgba(52,211,153,.35);box-shadow:0 0 28px rgba(16,185,129,.12)}.slot.target.selected{border-color:rgba(168,85,247,.35);box-shadow:0 0 28px rgba(168,85,247,.12)}
+.energy{height:2px;margin:0 14%;background:linear-gradient(90deg,transparent,#10b981,#a855f7,transparent);position:relative;opacity:.65;overflow:hidden}.energy:after{content:"";position:absolute;top:-2px;left:-15%;width:18%;height:6px;background:#a7f3d0;filter:blur(3px);animation:flow 2.4s linear infinite}@keyframes flow{to{left:110%}}
+.wheel-wrap{width:min(86vw,390px);aspect-ratio:1;margin:13px auto 4px;position:relative;display:grid;place-items:center}.wheel-wrap canvas{width:100%;height:100%;display:block;filter:drop-shadow(0 0 24px rgba(16,185,129,.1))}
+.pointer{position:absolute;top:-5px;left:50%;transform:translateX(-50%);z-index:3;width:0;height:0;border-left:13px solid transparent;border-right:13px solid transparent;border-top:28px solid #e8fff7;filter:drop-shadow(0 0 8px #34d399);transform-origin:50% 0;transition:transform .08s}
+.hub{position:absolute;width:37%;aspect-ratio:1;border-radius:50%;display:flex;flex-direction:column;justify-content:center;align-items:center;background:radial-gradient(circle at 35% 25%,rgba(255,255,255,.16),transparent 50%),linear-gradient(145deg,rgba(32,42,55,.96),rgba(12,15,24,.98));border:1px solid rgba(255,255,255,.15);box-shadow:inset 0 1px 15px rgba(255,255,255,.07),0 0 30px rgba(16,185,129,.1);pointer-events:none}.chance{font-size:clamp(23px,6vw,32px);font-weight:950;letter-spacing:-.06em;color:#d1fae5;text-shadow:0 0 18px rgba(52,211,153,.45);font-variant-numeric:tabular-nums}.multiplier{font-size:11px;font-weight:900;color:#f6c66e;margin-top:1px}.hub small{font-size:8px;color:#7f8b9f;letter-spacing:.18em;text-transform:uppercase;margin-top:4px}
+.controls{display:flex;gap:9px;margin:13px 0}.primary{flex:1;border:0;border-radius:16px;padding:15px 16px;background:linear-gradient(110deg,#059669,#34d399);color:#04130e;font-size:13px;font-weight:950;letter-spacing:.02em;box-shadow:0 9px 28px rgba(16,185,129,.2);transition:transform .18s,filter .18s}.primary:active{transform:scale(.97);filter:brightness(1.1)}.secondary{border:1px solid var(--line);border-radius:16px;padding:0 16px;background:rgba(255,255,255,.055);color:#cbd5e1;font-size:12px;font-weight:800}
+.note{text-align:center;font-size:10px;color:#727b8f;line-height:1.5;margin:10px auto 0;max-width:340px}
+.panel{border-radius:20px;padding:15px;margin-top:14px}.panel-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}.panel-head b{font-size:13px}.tiny-link{font-size:10px;color:#65ddb5;font-weight:800}
+.grid-gifts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.gift-card{position:relative;border-radius:18px;padding:12px;overflow:hidden;min-height:148px;transition:transform .22s,border-color .22s;transform-style:preserve-3d;cursor:pointer}.gift-card:after{content:"";position:absolute;top:-80%;left:-50%;width:45%;height:260%;transform:rotate(28deg);background:linear-gradient(90deg,transparent,rgba(255,255,255,.12),transparent);animation:shimmer 5s ease-in-out infinite;pointer-events:none}.gift-card:active{transform:scale(.97)}@keyframes shimmer{0%,55%{left:-70%}100%{left:140%}}
+.gift-emoji{font-size:37px;text-align:center;filter:drop-shadow(0 7px 9px rgba(0,0,0,.45));margin:3px 0 7px}.gift-name{font-size:11px;font-weight:850;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.gift-price{font-size:10px;color:#f7c66e;margin-top:4px;font-weight:800}.rarity{font-size:8px;letter-spacing:.13em;text-transform:uppercase;font-weight:950;margin-top:5px}
+.common{border:1px solid rgba(148,163,184,.25);background:linear-gradient(145deg,rgba(148,163,184,.1),rgba(20,23,34,.85));box-shadow:inset 0 0 24px rgba(148,163,184,.04)}.rare{border:1px solid rgba(59,130,246,.35);background:linear-gradient(145deg,rgba(59,130,246,.15),rgba(20,23,34,.88));box-shadow:0 0 20px rgba(59,130,246,.08)}.epic{border:1px solid rgba(168,85,247,.38);background:linear-gradient(145deg,rgba(168,85,247,.17),rgba(20,23,34,.88));box-shadow:0 0 22px rgba(168,85,247,.1)}.legendary{border:1px solid rgba(245,158,11,.45);background:linear-gradient(145deg,rgba(245,158,11,.19),rgba(20,23,34,.9));box-shadow:0 0 24px rgba(245,158,11,.12);animation:goldPulse 3s ease-in-out infinite}.mythic{border:1px solid transparent;background:linear-gradient(145deg,rgba(25,28,43,.98),rgba(20,23,34,.9)) padding-box,conic-gradient(from var(--angle,0deg),#f43f5e,#f59e0b,#34d399,#3b82f6,#a855f7,#f43f5e) border-box;box-shadow:0 0 25px rgba(168,85,247,.14);animation:hue 7s linear infinite}@keyframes hue{to{filter:hue-rotate(360deg)}}@keyframes goldPulse{50%{box-shadow:0 0 32px rgba(245,158,11,.22)}}
+.common .rarity{color:#aab5c7}.rare .rarity{color:#60a5fa}.epic .rarity{color:#c084fc}.legendary .rarity{color:#fbbf24}.mythic .rarity{color:#f0abfc}
+.filter-row{display:flex;gap:7px;overflow:auto;padding:2px 0 12px;scrollbar-width:none}.chip{white-space:nowrap;border:1px solid var(--line);border-radius:99px;padding:7px 11px;background:rgba(255,255,255,.035);color:#9ba4b8;font-size:10px;font-weight:800}.chip.active{background:rgba(16,185,129,.13);border-color:rgba(52,211,153,.35);color:#8df0c8}
+.bottom-nav{position:fixed;z-index:30;bottom:0;left:0;right:0;padding:9px 14px calc(9px + env(safe-area-inset-bottom));background:rgba(9,10,15,.88);border-top:1px solid rgba(255,255,255,.07);backdrop-filter:blur(22px)}.nav-inner{max-width:600px;margin:auto;display:grid;grid-template-columns:repeat(5,1fr);position:relative}.nav-item{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:4px;color:#687286;padding:6px 0;font-size:9px;font-weight:800;transition:color .2s}.nav-item.active{color:#70e8bb}.nav-item i{width:19px;height:19px}.nav-pill{position:absolute;top:0;bottom:0;width:20%;border-radius:15px;background:rgba(16,185,129,.1);border:1px solid rgba(52,211,153,.12);transition:transform .32s cubic-bezier(.2,.8,.2,1)}
+.vip{border-radius:23px;padding:19px;position:relative;overflow:hidden;background:linear-gradient(125deg,#18223a,#252044 48%,#143c3a);border:1px solid rgba(255,255,255,.15);box-shadow:0 18px 50px rgba(0,0,0,.25)}.vip:before{content:"";position:absolute;inset:-70%;background:linear-gradient(100deg,transparent 42%,rgba(255,255,255,.12) 50%,transparent 58%);transform:rotate(18deg);animation:vipshine 6s infinite}@keyframes vipshine{to{transform:translateX(60%) rotate(18deg)}}.vip>*{position:relative}.statbar{height:6px;background:rgba(255,255,255,.08);border-radius:9px;overflow:hidden}.statbar span{display:block;height:100%;width:0;border-radius:9px;background:linear-gradient(90deg,#0eaa7a,#7cf0c3);transition:width 1.2s ease}
+.history-row{display:flex;align-items:center;gap:11px;padding:12px 0;border-bottom:1px solid rgba(255,255,255,.055);animation:historyIn .4s ease both}@keyframes historyIn{from{opacity:0;transform:translateY(-12px)}to{opacity:1;transform:none}}.history-icon{width:37px;height:37px;display:grid;place-items:center;border-radius:12px;background:rgba(255,255,255,.05);font-size:20px}.status{margin-left:auto;font-size:9px;font-weight:900}.win{color:#6ee7b7}.lose{color:#fb7185}
+.modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.72);z-index:60;display:none;align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(10px)}.modal-backdrop.show{display:flex;animation:fade .2s}.modal{width:min(100%,390px);border-radius:24px;padding:22px;text-align:center;position:relative;overflow:hidden}.modal .big-emoji{font-size:75px;animation:float 2.5s ease-in-out infinite;filter:drop-shadow(0 0 22px rgba(245,158,11,.3))}.modal h2{font-size:23px;font-weight:950;margin:9px 0 3px}.modal p{color:#9aa3b5;font-size:12px}.close{position:absolute;right:13px;top:13px;width:32px;height:32px;border-radius:50%;background:rgba(255,255,255,.08);border:1px solid var(--line);color:#cbd5e1}
+@keyframes fade{from{opacity:0}to{opacity:1}}.shake{animation:shake .45s}@keyframes shake{0%,100%{transform:translateX(0)}20%,60%{transform:translateX(-5px)}40%,80%{transform:translateX(5px)}}
+.splash{position:fixed;inset:0;z-index:100;background:#090a0f;display:flex;align-items:center;justify-content:center;flex-direction:column;transition:opacity .65s,transform .65s}.splash.hide{opacity:0;transform:scale(1.1);pointer-events:none}.splash-gift{font-size:80px;position:relative;filter:drop-shadow(0 0 25px rgba(52,211,153,.45));animation:splashPulse 1.5s ease-in-out infinite}.orbit{position:absolute;width:150px;height:150px;border:1px solid rgba(52,211,153,.35);border-radius:50%;animation:orbit 5s linear infinite}.orbit:after{content:"";position:absolute;width:7px;height:7px;background:#6ee7b7;border-radius:50%;top:12px;left:20px;box-shadow:0 0 12px #34d399}.orbit.two{width:190px;height:190px;border-color:rgba(168,85,247,.25);animation-direction:reverse;transform:rotateX(65deg)}@keyframes orbit{to{transform:rotate(360deg)}}@keyframes splashPulse{50%{transform:scale(1.08)}}.loadbar{width:190px;height:3px;background:#202432;border-radius:9px;margin-top:25px;overflow:hidden}.loadbar span{display:block;height:100%;width:0;background:linear-gradient(90deg,#059669,#a7f3d0);transition:width .12s}.load-status{font-size:10px;color:#7e879c;margin-top:12px;letter-spacing:.06em}.load-pct{font-size:12px;color:#d1fae5;margin-top:9px;font-variant-numeric:tabular-nums}
+.toast{position:fixed;z-index:90;top:78px;left:50%;transform:translate(-50%,-12px);opacity:0;pointer-events:none;background:#1a2430;border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:10px 15px;font-size:11px;font-weight:800;transition:.25s;white-space:nowrap}.toast.show{opacity:1;transform:translate(-50%,0)}
+.empty{padding:26px 10px;text-align:center;color:#758096;font-size:11px}.empty span{display:block;font-size:35px;margin-bottom:7px}
+.profile-avatar{width:74px;height:74px;border-radius:50%;object-fit:cover;border:2px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);display:grid;place-items:center;font-size:34px;overflow:hidden;cursor:pointer;flex-shrink:0;transition:.2s}
+.profile-avatar:hover{border-color:rgba(52,211,153,.5)}
+.profile-avatar img{width:100%;height:100%;object-fit:cover}
+.profile-head{display:flex;gap:14px;align-items:center;margin-top:18px}
+.profile-name{font-size:19px;font-weight:950;letter-spacing:-.03em;display:flex;align-items:center;gap:7px}
+.vip-badge{display:inline-flex;align-items:center;gap:3px;font-size:10px;font-weight:950;color:#04130e;background:linear-gradient(110deg,#fbbf24,#f59e0b);border-radius:99px;padding:2px 8px;box-shadow:0 0 14px rgba(245,158,11,.45);letter-spacing:.05em}
+.edit-pill{font-size:9px;border:1px solid var(--line);border-radius:99px;padding:4px 8px;background:rgba(255,255,255,.05);color:#9ba4b8;font-weight:800}
+.theme-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:9px;margin-top:4px;max-height:56vh;overflow:auto;padding:2px}
+.theme-item{border-radius:15px;padding:11px;border:1px solid var(--line);background:rgba(255,255,255,.04);display:flex;align-items:center;gap:9px;cursor:pointer;transition:.2s}
+.theme-item:hover{border-color:rgba(255,255,255,.25)}
+.theme-item.active{border-color:rgba(52,211,153,.6);box-shadow:0 0 18px rgba(16,185,129,.15)}
+.theme-swatch{width:34px;height:34px;border-radius:10px;flex-shrink:0;border:1px solid rgba(255,255,255,.15)}
+.theme-name{font-size:11px;font-weight:850}
+.theme-sub{font-size:9px;color:var(--muted)}
+.case-card{position:relative;border-radius:18px;padding:14px;overflow:hidden;border:1px solid rgba(255,255,255,.1);background:linear-gradient(145deg,rgba(30,34,50,.9),rgba(15,18,28,.95));cursor:pointer;transition:.25s}
+.case-card:hover{transform:translateY(-3px);border-color:rgba(52,211,153,.4)}
+.case-icon{font-size:34px;filter:drop-shadow(0 6px 10px rgba(0,0,0,.5))}
+.case-name{font-size:13px;font-weight:900;margin-top:6px}
+.case-desc{font-size:10px;color:var(--muted);margin-top:3px}
+.case-price{font-size:11px;color:#f7c66e;font-weight:900;margin-top:7px}
+.case-count{position:absolute;top:11px;right:12px;font-size:9px;color:#9aa3b5;font-weight:800;background:rgba(255,255,255,.06);padding:3px 7px;border-radius:99px}
+.case-modal-items{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;max-height:44vh;overflow:auto;margin-top:10px}
+.case-item{display:flex;align-items:center;gap:8px;border-radius:12px;padding:8px;border:1px solid var(--line);background:rgba(255,255,255,.035);cursor:pointer;transition:.2s}
+.case-item:hover{border-color:rgba(52,211,153,.45)}
+.case-item .ci-emoji{font-size:22px}
+.case-item .ci-name{font-size:10px;font-weight:850;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.case-item .ci-chance{font-size:9px;color:#f7c66e;font-weight:800}
+.case-item .ci-rarity{font-size:8px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;margin-top:2px}
+.sort-pill{border:1px solid var(--line);border-radius:99px;padding:7px 11px;background:rgba(255,255,255,.05);color:#cbd5e1;font-size:10px;font-weight:800;white-space:nowrap}
+.case-roll-wrap{position:relative;overflow:hidden;border-radius:14px;border:1px solid var(--line);background:rgba(0,0,0,.35);height:108px;margin:8px 0 4px}
+.case-roll-track{display:flex;gap:8px;padding:8px;will-change:transform}
+.case-roll-item{flex:0 0 82px;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:6px;border:1px solid var(--line);background:rgba(255,255,255,.04)}
+.case-roll-item .ri-emoji{font-size:26px;line-height:1}
+.case-roll-item .ri-name{font-size:8px;font-weight:800;margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.case-roll-item .ri-price{font-size:8px;font-weight:900;color:#f7c66e;margin-top:2px}
+.case-roll-item .ri-rarity{font-size:7px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;margin-top:1px}
+.case-roll-center{position:absolute;top:0;bottom:0;left:50%;width:2px;background:linear-gradient(180deg,transparent,#34d399,transparent);transform:translateX(-50%);box-shadow:0 0 12px #34d399;pointer-events:none}
+.case-roll-pointer{position:absolute;top:-2px;left:50%;transform:translateX(-50%);width:0;height:0;border-left:8px solid transparent;border-right:8px solid transparent;border-top:12px solid #34d399;filter:drop-shadow(0 0 6px #34d399);pointer-events:none}
+.case-roll-glow{position:absolute;inset:0;background:radial-gradient(circle at 50% 50%,rgba(52,211,153,.12),transparent 70%);pointer-events:none}
+.case-roll-idle .case-roll-track{animation:idleRoll 28s linear infinite}
+@keyframes idleRoll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+.case-preview-modal{position:fixed;inset:0;z-index:70;display:none;align-items:center;justify-content:center;padding:20px;background:rgba(0,0,0,.72);backdrop-filter:blur(10px)}
+.case-preview-modal.show{display:flex;animation:fade .2s}
+@media(min-width:600px){main{padding-top:25px;max-width:900px}.grid-gifts{grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}.slot{min-height:150px}.gift-card{min-height:165px}.theme-grid{grid-template-columns:repeat(3,1fr)}}
+/* Responsive layout and comfortable touch targets */
+button,.chip,.sort-pill{touch-action:manipulation}
+button:focus-visible,[tabindex]:focus-visible{outline:2px solid #5ee8bb;outline-offset:3px}
+@media(max-width:420px){
+  .topbar{height:60px;padding:0 12px}.brand{font-size:17px}.balance{padding:7px 10px;font-size:12px}
+  main{padding:14px 12px calc(104px + env(safe-area-inset-bottom))}
+  .section-title{font-size:21px}.slot-row{grid-template-columns:minmax(0,1fr) 20px minmax(0,1fr);gap:6px;margin-top:16px}
+  .slot{min-height:124px;padding:11px 6px;border-radius:16px}.slot-art{font-size:36px}.slot-name{font-size:10px}
+  .wheel-wrap{width:min(88vw,360px)}.controls{gap:7px}.primary{padding:14px 10px;font-size:12px}.secondary{padding:0 12px}
+  .grid-gifts{gap:8px}.gift-card{min-height:136px;padding:10px;border-radius:15px}.gift-emoji{font-size:33px}
+  .panel{padding:12px;border-radius:17px}.bottom-nav{padding-left:8px;padding-right:8px}
+}
+@media(min-width:900px){main{max-width:980px;padding-left:24px;padding-right:24px}.grid-gifts{grid-template-columns:repeat(4,minmax(0,1fr))}.wheel-wrap{width:min(42vw,420px)}}
+@media(hover:none){.gift-card:active{transform:scale(.985)}.gift-card:after{animation:none}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+<div class="bg-flow"></div><div class="bg-flow-2"></div><div class="bg-orb orb-a"></div><div class="bg-orb orb-b"></div><div class="bg-orb orb-c"></div>
+<div class="splash" id="splash"><div style="position:relative;width:210px;height:210px;display:grid;place-items:center"><div class="orbit"></div><div class="orbit two"></div><div class="splash-gift">🎁</div></div><div class="brand" style="margin-top:8px">GIFT<span>//UP</span></div><div class="loadbar"><span id="loadbar"></span></div><div class="load-pct" id="loadpct">0%</div><div class="load-status" id="loadstatus">Подключение к Telegram...</div></div>
+<header class="topbar"><div class="brand">GIFT<span>//UP</span></div><div style="display:flex;align-items:center;gap:9px"><div class="balance"><span>⭐</span><span id="balance">2 500</span></div></div></header>
+<main>
+<section class="screen active" id="screen-upgrade">
+<div class="eyebrow">01 / upgrade protocol</div><div class="section-title">Апгрейд подарка</div><div class="sub">Испытай удачу и открой следующий уровень редкости.</div>
+<div class="slot-row">
+<button class="slot glass" id="sourceSlot"><div class="slot-label">Ваш подарок</div><div class="slot-art" id="sourceEmoji">🎁</div><div class="slot-name" id="sourceName">Выбрать из инвентаря</div><div class="slot-value" id="sourceValue">—</div><div class="slot-action">Нажмите, чтобы выбрать</div></button>
+<div class="swap">✦</div>
+<button class="slot glass target" id="targetSlot"><div class="slot-label">Цель апгрейда</div><div class="slot-art" id="targetEmoji">💎</div><div class="slot-name" id="targetName">Выбрать цель</div><div class="slot-value" id="targetValue">—</div><div class="slot-action">Нажмите, чтобы выбрать</div></button>
+</div>
+<div class="energy"></div>
+<div class="wheel-wrap"><canvas id="wheel" aria-label="Колесо апгрейда"></canvas><div class="pointer" id="pointer"></div><div class="hub"><div class="chance" id="chance">100.00%</div><div class="multiplier" id="multiplier">x1.00</div><small>win probability</small></div></div>
+<div class="controls"><button class="primary" id="upgradeBtn">✦ ЗАПУСТИТЬ АПГРЕЙД</button><button class="secondary" id="quickBtn" title="Случайная цель">↗</button></div>
+<div class="note">Демо-режим: ⭐ — игровые очки без денежной стоимости. Результат случайный и не связан с реальными подарками или платежами.</div>
+<div class="panel glass"><div class="panel-head"><b>Ваш инвентарь</b><button class="tiny-link" data-goto="inventory">Весь инвентарь →</button></div><div id="miniInventory" class="grid-gifts"></div></div>
+</section>
+<section class="screen" id="screen-shop">
+<div class="eyebrow">02 / gift exchange</div><div class="section-title">Каталог подарков</div><div class="sub">Коллекция цифровых предметов для демо-апгрейдов.</div>
+<div style="display:flex;gap:7px;align-items:center;margin-top:17px;flex-wrap:wrap">
+  <div class="filter-row" id="shopFilters" style="flex:1;min-width:200px;margin-bottom:0"><button class="chip active" data-filter="all">Все</button><button class="chip" data-filter="common">Common</button><button class="chip" data-filter="rare">Rare</button><button class="chip" data-filter="epic">Epic</button><button class="chip" data-filter="legendary">Legendary</button><button class="chip" data-filter="mythic">Mythic</button></div>
+  <button class="sort-pill" id="sortBtn">⇅ По умолчанию</button>
+</div>
+<div id="shopGrid" class="grid-gifts" style="margin-top:12px"></div>
+</section>
+<section class="screen" id="screen-inventory">
+<div class="eyebrow">03 / your collection</div><div class="section-title">Инвентарь</div><div class="sub">Выбирай предмет для следующего апгрейда.</div>
+<div class="panel glass" style="margin-top:18px"><div class="panel-head"><b>Мои подарки</b><span class="sub" id="inventoryCount">0 предметов</span></div><div id="inventoryGrid" class="grid-gifts"></div></div>
+</section>
+<section class="screen" id="screen-cases">
+<div class="eyebrow">03b / case opening</div><div class="section-title">Кейсы</div><div class="sub">Тематические кейсы с подарками внутри. Открывай и забирай предмет.</div>
+<div id="casesGrid" class="grid-gifts" style="margin-top:18px"></div>
+</section>
+<section class="screen" id="screen-profile">
+<div class="eyebrow">04 / identity</div><div class="section-title">Профиль</div><div class="sub">Твоя статистика и прогресс.</div>
+<div class="profile-head">
+  <div class="profile-avatar" id="avatarBox" title="Сменить аватар"><span id="avatarEmoji">👤</span></div>
+  <div style="min-width:0;flex:1">
+    <div class="profile-name"><span id="profileNick" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Коллекционер</span><span id="vipBadge" class="vip-badge" style="display:none">★ VIP</span><button class="edit-pill" id="editNickBtn">✎ ник</button></div>
+    <div class="sub" id="profileIdSub">#TG-000000</div>
+  </div>
+  <input type="file" id="avatarInput" accept="image/*" style="display:none">
+</div>
+<div class="vip" style="margin-top:18px"><div style="display:flex;justify-content:space-between;align-items:flex-start"><div><div class="eyebrow" id="vipCardLabel" style="color:#a9c5d5">GIFT//UP MEMBER</div><div style="font-size:25px;font-weight:950;letter-spacing:-.05em;margin-top:7px">VIP <span style="color:#f7cb75">COLLECTOR</span></div></div><div style="font-size:29px">✧</div></div><div style="display:flex;justify-content:space-between;align-items:end;margin-top:28px"><div><div style="font-size:9px;color:#a5afc1;letter-spacing:.15em">PLAYER ID</div><div id="playerId" style="font-weight:900;letter-spacing:.08em;margin-top:4px">#TG-000000</div></div><button class="icon-btn" id="copyId"><i data-lucide="copy"></i></button></div></div>
+<div class="panel glass"><div class="panel-head"><b>VIP-доступ</b></div><input id="vipKeyInput" placeholder="Введи ключ..." style="width:100%;padding:12px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.05);color:#fff;font-size:12px;margin-bottom:9px"><button id="vipKeyBtn" class="primary" style="width:100%">Активировать</button></div>
+<div class="panel glass"><div class="panel-head"><b>Статистика</b><span class="eyebrow">live data</span></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px"><div><div class="sub">Попытки</div><div style="font-size:24px;font-weight:950" id="attempts">0</div></div><div><div class="sub">Победы</div><div style="font-size:24px;font-weight:950;color:#6ee7b7" id="wins">0</div></div></div><div style="margin-top:17px"><div style="display:flex;justify-content:space-between;font-size:10px;margin-bottom:7px"><span>Винрейт</span><b id="winrate">0%</b></div><div class="statbar"><span id="winbar"></span></div></div><div style="margin-top:16px"><div style="display:flex;justify-content:space-between;font-size:10px;margin-bottom:7px"><span>Уровень удачи</span><b id="luckLabel">Новичок · 1</b></div><div class="statbar"><span id="luckbar"></span></div></div></div>
+<div class="panel glass"><div class="panel-head"><b>Звук</b><button class="tiny-link" id="soundBtn">Вкл</button></div><div class="sub" id="soundLabel">Звук: включён</div></div>
+<div class="panel glass"><div class="panel-head"><b>Оформление</b><button class="tiny-link" id="openThemesBtn">Темы →</button></div><div class="sub" id="currentThemeLabel">Тема: Мята</div></div>
+<div class="panel glass"><div class="panel-head"><b>Настройки</b></div><button id="resetBtn" class="secondary" style="width:100%;padding:13px;border-color:rgba(251,83,104,.25);color:#fb8b99">Сбросить демо-прогресс</button><div class="note">Сброс удалит локальные игровые данные на этом устройстве.</div></div>
+</section>
+<section class="screen" id="screen-history">
+<div class="eyebrow">05 / transaction log</div><div class="section-title">История</div><div class="sub">Последние события твоей коллекции.</div>
+<div class="panel glass" style="margin-top:18px"><div id="historyList"></div></div>
+</section>
+</main>
+<nav class="bottom-nav"><div class="nav-inner"><div class="nav-pill" id="navPill"></div><button class="nav-item active" data-screen="upgrade"><i data-lucide="orbit"></i><span>Апгрейд</span></button><button class="nav-item" data-screen="shop"><i data-lucide="store"></i><span>Магазин</span></button><button class="nav-item" data-screen="cases"><i data-lucide="package"></i><span>Кейсы</span></button><button class="nav-item" data-screen="inventory"><i data-lucide="gift"></i><span>Инвентарь</span></button><button class="nav-item" data-screen="profile"><i data-lucide="user-round"></i><span>Профиль</span></button></div></nav>
+<div class="toast" id="toast"></div>
+<div class="modal-backdrop" id="resultModal"><div class="modal glass"><button class="close" id="closeModal">✕</button><div id="resultEmoji" class="big-emoji">🎁</div><div class="eyebrow" id="resultEyebrow">UPGRADE COMPLETE</div><h2 id="resultTitle">Апгрейд успешен!</h2><p id="resultText">Новый предмет добавлен в коллекцию.</p><button class="primary" id="resultOk" style="width:100%;margin-top:17px">Продолжить</button></div></div>
+<div class="modal-backdrop" id="pickerModal"><div class="modal glass" style="text-align:left"><button class="close" id="pickerClose">✕</button><div class="eyebrow" id="pickerEyebrow">SELECT ITEM</div><h2 style="font-size:20px;margin:4px 0 14px" id="pickerTitle">Выбери подарок</h2><div id="pickerGrid" class="grid-gifts" style="max-height:55vh;overflow:auto;padding:2px"></div></div></div>
+<div class="modal-backdrop" id="themeModal"><div class="modal glass" style="text-align:left"><button class="close" id="themeClose">✕</button><div class="eyebrow">APPEARANCE</div><h2 style="font-size:20px;margin:4px 0 12px">Выбери тему</h2><div class="theme-grid" id="themeGrid"></div></div></div>
+<div class="modal-backdrop" id="buyModal"><div class="modal glass"><button class="close" id="buyClose">✕</button><div class="eyebrow">CONFIRM PURCHASE</div><h2 id="buyTitle" style="font-size:20px;margin:8px 0 4px">Купить подарок?</h2><p id="buyText" style="margin-bottom:16px">Вы уверены?</p><div style="display:flex;gap:9px"><button class="secondary" id="buyCancel" style="flex:1;padding:13px">Отмена</button><button class="primary" id="buyConfirm" style="flex:1">Да, купить</button></div></div></div>
+<div class="modal-backdrop" id="caseModal"><div class="modal glass" style="text-align:left"><button class="close" id="caseClose">✕</button><div class="eyebrow">CASE PREVIEW</div><h2 id="caseTitle" style="font-size:20px;margin:4px 0 4px">Кейс</h2><p id="caseSub" style="margin-bottom:6px"></p>
+<div id="caseRollWrap" class="case-roll-wrap"><div class="case-roll-track" id="caseRollTrack"></div><div class="case-roll-center" id="caseRollCenter"></div><div class="case-roll-pointer" id="caseRollPointer"></div><div class="case-roll-glow"></div></div>
+<div id="caseItems" class="case-modal-items"></div>
+<div style="display:flex;gap:9px;margin-top:14px"><button class="secondary" id="caseCancel" style="flex:1;padding:13px">Отмена</button><button class="primary" id="caseOpen" style="flex:1">Открыть за <span id="caseOpenPrice"></span></button></div></div></div>
+<div class="case-preview-modal" id="caseItemPreview"><div class="modal glass" style="text-align:center"><button class="close" id="caseItemClose">✕</button><div id="cipEmoji" class="big-emoji" style="font-size:60px">🎁</div><div class="eyebrow" id="cipRarity">ITEM</div><h2 id="cipName" style="font-size:20px;margin:6px 0 2px">Название</h2><p id="cipChance" style="margin-bottom:8px">Шанс: —</p><p id="cipPrice" style="font-weight:900;color:#f7c66e">—</p></div></div>
+<script>
+'use strict';
+const GIFTS_DATABASE = [
+['Heart with Bow','💝',15,'common'],['Teddy Bear','🧸',15,'common'],['Gift Box','🎁',25,'common'],
+['Red Rose','🌹',25,'common'],['Cake','🍰',50,'common'],['Bouquet','💐',50,'common'],
+['Rocket','🚀',50,'common'],['Champagne','🍾',50,'common'],['Trophy','🏆',100,'common'],
+['Diamond Ring','💍',100,'common'],['Gem','💎',100,'common'],
+['Snoop Dogg','🐶',617,'rare'],['Snoop Cigar','🚬',20,'common'],['Westside Sign','🪧',128,'rare'],
+['Low Rider','🚗',98,'rare'],['Swag Bag','🎒',175,'rare'],['Snoop Dogg Gold','🐕‍🦺',1200,'epic'],
+['Durov’s Cap','🧢',56249,'mythic'],['Durov’s Glasses','👓',8814,'legendary'],
+['Durov’s Tee','👕',3500,'epic'],['Durov’s Hoodie','🧥',7200,'legendary'],
+['Durov’s Sneakers','👟',2400,'epic'],['Durov’s Watch','⌚',4900,'legendary'],
+['Astral Shard','💠',12023,'legendary'],['Galaxy','🌌',7800,'legendary'],['Planet Saturn','🪐',4600,'epic'],
+['Meteorite','🌑',5100,'epic'],['Comet','☄️',2100,'rare'],['Shooting Star','🌠',1950,'rare'],
+['Cosmic Whale','🐳',6400,'legendary'],['Cosmic Egg','🥚',3600,'epic'],['Moon Pendant','🌙',4200,'epic'],
+['Crescent Moon','🌙',900,'rare'],['Sun Charm','☀️',800,'rare'],['Star Pendant','⭐',115,'common'],
+['Precious Peach','🍑',25638,'legendary'],['Crystal Heart','💎',8600,'legendary'],
+['Ruby','♦️',760,'rare'],['Sapphire','🔷',880,'rare'],['Emerald','💚',1050,'rare'],
+['Amethyst','💜',1250,'rare'],['Pearl','🦪',1450,'rare'],['Obsidian Orb','🔮',8900,'legendary'],
+['Crystal Crown','💠',10200,'legendary'],['Gem Signet','💍',900,'rare'],['Signet Ring','💍',45,'common'],
+['Bonded Ring','💍',1000,'rare'],['Diamond Ring','💍',17500,'mythic'],
+['Mad Pumpkin','🎃',350,'rare'],['Electric Skull','⚡',40,'common'],['Voodoo Doll','🪆',49,'common'],
+['Witch Hat','🧙',8,'common'],['Hex Pot','🍲',10,'common'],['Evil Eye','🧿',10,'common'],
+['Skull Flower','💀',50,'common'],['Spy Agaric','🍄',750,'rare'],['Magic Mushroom','🍄',390,'common'],
+['Jack-in-the-Box','🤡',10,'common'],['Jolly Chimp','🐒',15,'common'],['Restless Jar','🫙',10,'common'],
+['Santa Hat','🎅',25,'common'],['Jingle Bells','🔔',15,'common'],['Sleigh Bell','🔔',200,'common'],
+['Snow Mittens','🧤',10,'common'],['Snow Globe','🌐',680,'rare'],['Frost Crystal','❄️',2500,'epic'],
+['Big Year','🎆',5,'common'],['Party Sparkler','🎇',10,'common'],['Chill Flame','🔥',5,'common'],
+['Eternal Candle','🕯️',7,'common'],['Love Candle','🕯️',500,'rare'],['B-Day Candle','🕯️',200,'common'],
+['Valentine Box','💝',500,'rare'],['Cupid Charm','💘',1000,'rare'],['Trapped Heart','💔',18,'common'],
+['Heart Locket','💝',2400,'epic'],['Love Potion','🧪',20,'common'],['Cookie Heart','🍪',15,'common'],
+['Berry Box','🫐',10,'common'],['Kissed Frog','🐸',64,'common'],['Cupid Arrow','🏹',1200,'rare'],
+['Easter Egg','🥚',5,'common'],['Jelly Bunny','🐰',300,'common'],['Bunny Muffin','🧁',9,'common'],
+['Sakura Flower','🌸',14,'common'],['Sakura Branch','🌸',2600,'epic'],['Tulip','🌷',190,'common'],
+['Sunflower','🌻',260,'common'],['Clover Pin','🍀',8,'common'],['Lucky Clover','🍀',650,'rare'],
+['Clover','☘️',310,'common'],['Cherry Blossom','🌺',230,'common'],['Rainbow','🌈',1150,'rare'],
+['Plush Pepe','🐸',15000,'mythic'],['Tiny Dragon','🐉',6200,'legendary'],['Baby Dragon','🐲',2700,'epic'],
+['Dragon Egg','🥚',9100,'legendary'],['Unicorn','🦄',5700,'epic'],['Phoenix Feather','🪶',4400,'epic'],
+['Golden Phoenix','🪽',22000,'mythic'],['Butterfly Wings','🪽',3500,'epic'],['Blue Butterfly','🦋',850,'rare'],
+['Red Panda','🦊',2050,'rare'],['Panda','🐼',1450,'rare'],['Penguin','🐧',720,'rare'],
+['Octopus','🐙',1600,'rare'],['Dolphin','🐬',1850,'rare'],['Shark','🦈',3100,'epic'],
+['Moon Rabbit','🐇',1750,'rare'],['Scared Cat','🙀',2800,'epic'],['Rocket Cat','🐱',3300,'epic'],
+['Resistance Dog','🐕',520,'rare'],['Pet Snake','🐍',10,'common'],['Snake Box','🐍',500,'rare'],
+['Rare Bird','🐦',35,'common'],['Mighty Arm','💪',1900,'epic'],['Sharp Tongue','👅',64,'common'],
+['Butterfly','🦋',640,'rare'],['Turtle','🐢',210,'common'],['Chameleon','🦎',320,'common'],
+['Magic Wand','🪄',3900,'epic'],['Magic Potion','🧪',1500,'rare'],['Genie Lamp','🪔',44,'common'],
+['Mirage Lamp','🪔',30,'common'],['Magic Portal','🌀',6900,'legendary'],['Crystal Ball','🔮',1200,'rare'],
+['Treasure Chest','🧰',4800,'epic'],['Treasure Map','🗺️',1250,'rare'],['Golden Key','🗝️',3400,'epic'],
+['Silver Key','🔑',180,'common'],['Input Key','🔑',8,'common'],['Lucky Dice','🎲',290,'common'],
+['Ancient Coin','🪙',630,'rare'],['Money Pot','💰',10,'common'],['Golden Apple','🍎',2400,'epic'],
+['Royal Crown','👑',18500,'mythic'],['Solar Crown','👑',13500,'mythic'],['Royal Scepter','⚜️',11000,'legendary'],
+['Golden Mask','🎭',7200,'legendary'],['Heroic Helmet','🪖',2800,'epic'],['Top Hat','🎩',1000,'rare'],
+['Khabib’s Papakha','🎩',39,'common'],['Bow Tie','🎀',300,'common'],
+['Tama Gadget','📱',5,'common'],['Camera','📷',420,'common'],['Retro TV','📺',990,'rare'],
+['Gamepad','🎮',360,'common'],['Joystick','🕹️',520,'rare'],['Record Player','📻',16,'common'],
+['Gramophone','📻',1750,'rare'],['Pocket Watch','⌚',1550,'rare'],['Swiss Watch','⌚',80,'common'],
+['Mini Robot','🤖',220,'common'],['Pixel Alien','👾',1800,'rare'],['Neon Rocket','🚀',1100,'rare'],
+['Delicious Cake','🍰',300,'common'],['Homemade Cake','🎂',150,'common'],['Mousse Cake','🍰',10,'common'],
+['Chocolate Box','🍫',480,'common'],['Happy Brownie','🍫',10,'common'],['Cupcake','🧁',210,'common'],
+['Donut','🍩',175,'common'],['Ice Cream','🍦',140,'common'],['Vice Cream','🍦',5,'common'],
+['Candy Cane','🍬',10,'common'],['Lol Pop','🍭',100,'common'],['Lemonade','🍋',95,'common'],
+['Instant Ramen','🍜',5,'common'],['Watermelon','🍉',130,'common'],['Pineapple','🍍',240,'common'],
+['Fresh Socks','🧦',10000,'legendary'],['Ginger Cookie','🍪',150,'common'],
+['Desk Calendar','📅',7,'common'],['Timeless Book','📖',5,'common'],
+['Golden Dragon','🐲',14500,'mythic'],['Celestial Crown','👑',16800,'mythic'],
+['Eternal Phoenix','🔥',13200,'mythic'],['Void Crystal','🔮',15500,'mythic'],
+['Infinity Gem','💠',19800,'mythic'],['God of Thunder','⚡',17200,'mythic'],
+['Ancient Titan','🗿',16400,'mythic'],['Star Forge','⭐',13900,'mythic'],
+['Nebula Core','🌌',14800,'mythic'],['Chronos Watch','⌚',12700,'mythic'],
+['Dragon Lord','🐉',18900,'mythic'],['Solar Deity','☀️',17600,'mythic'],
+['Lunar Goddess','🌙',16900,'mythic'],['Abyssal Leviathan','🐙',19300,'mythic'],
+['Celestial Phoenix','🦅',18200,'mythic'],['World Tree','🌳',15900,'mythic'],
+['Primordial Flame','🔥',20500,'mythic'],['Eternal Rose Gold','🌹',15100,'mythic'],
+['Cosmic Titan','🌠',21100,'mythic'],['Divine Mirror','🪞',14600,'mythic'],
+['Ocean Heart','🌊',11800,'legendary'],['Desert Gem','🏜️',9900,'legendary'],
+['Sky Fortress','🏯',10500,'legendary'],['Emerald Dragon','🐉',11400,'legendary'],
+['Ruby Phoenix','🦅',12100,'legendary'],['Sapphire Crown','💎',10800,'legendary'],
+['Amethyst Orb','🔮',9600,'legendary'],['Thunder Blade','⚔️',12300,'legendary'],
+['Frost Queen','❄️',10900,'legendary'],['Flame Emperor','🔥',11700,'legendary'],
+['Golden Lion','🦁',9400,'legendary'],['Crystal Fox','🦊',9200,'legendary'],
+['Moonlight Fox','🌙',9100,'legendary'],['Sun Phoenix','☀️',9700,'legendary'],
+['Astral Dragon','🐲',11100,'legendary'],['Cosmic Tiger','🐯',8800,'legendary'],
+['Royal Griffin','🦅',10600,'legendary'],['Silver Wolf','🐺',8400,'legendary'],
+['Emerald Serpent','🐍',10200,'legendary'],['Golden Stag','🦌',11300,'legendary'],
+['Plasma Blaster','🔫',7600,'epic'],['Quantum Core','⚛️',8100,'epic'],
+['Cyber Dragon','🤖',7800,'epic'],['Neon Blade','⚔️',7200,'epic'],
+['Hologram Fox','🦊',6900,'epic'],['Laser Crown','👑',7400,'epic'],
+['Fusion Gem','💎',7100,'epic'],['Energy Shield','🛡️',6500,'epic'],
+['Omega Crystal','💠',6800,'epic'],['Starlight Orb','🌟',6300,'epic'],
+['Galaxy Key','🔑',6000,'epic'],['Nebula Egg','🥚',6700,'epic'],
+['Crystal Phoenix','🦅',6400,'epic'],['Shadow Dragon','🐉',6600,'epic'],
+['Runic Stone','🪨',5800,'epic'],['Arcane Scroll','📜',5600,'epic'],
+['Mystic Mask','🎭',6200,'epic'],['Spectral Blade','🗡️',5900,'epic'],
+['Phantom Orb','👻',5400,'epic'],['Titan Heart','💗',7700,'epic'],
+['Stormcaller','🌪️',6800,'epic'],['Sunken Crown','👑',7200,'epic'],
+['Eclipse Blade','🌘',7000,'epic'],['Void Walker','🌑',6600,'epic'],
+['Ether Crystal','💠',6500,'epic'],['Golem Core','🪨',6100,'epic'],
+['Phoenix Tear','💧',6900,'epic'],['Dragon Scale','🐉',7300,'epic'],
+['Ancient Idol','🗿',6400,'epic'],['Arcane Lens','🔍',5900,'epic'],
+['Spirit Lantern','🏮',6000,'epic'],['Elemental Crown','👑',7500,'epic'],
+['Rune Blade','⚔️',6200,'epic'],['Thunder Egg','🥚',5700,'epic'],
+['Frost Mantle','🧥',6400,'epic'],['Flame Cloak','🔥',6300,'epic'],
+['Shadow Gem','🖤',6100,'epic'],['Radiance Orb','🌟',6700,'epic'],
+['Serpent Crown','🐍',6200,'epic'],['Griffin Feather','🪶',5600,'epic'],
+['Spectral Crown','👑',6800,'epic'],['Ethereal Fox','🦊',6300,'epic'],
+['Mystic Chalice','🏆',6000,'epic'],['Arcane Compass','🧭',5800,'epic'],
+['Dragon Heart','❤️',7400,'epic'],['Storm Orb','🌩️',6100,'epic'],
+['Lunar Blade','🌙',6600,'epic'],['Solar Blade','☀️',6700,'epic'],
+['Void Crown','👑',7100,'epic'],['Astral Sphere','🌐',6400,'epic'],
+['Cosmic Chalice','🏆',6900,'epic'],['Nebula Blade','⚔️',6500,'epic'],
+['Prism Crystal','🔮',6000,'epic'],['Soul Lantern','🪔',5700,'epic'],
+['Titan Shield','🛡️',6800,'epic'],['Phoenix Crown','👑',7300,'epic'],
+['Dragon Scale Armor','🐲',7000,'epic'],['Frost Orb','❄️',5900,'epic'],
+['Blaze Orb','🔥',6100,'epic'],['Terra Orb','🌍',5800,'epic'],
+['Aero Orb','🌪️',5700,'epic'],['Aqua Orb','💧',5900,'epic'],
+['Lumen Orb','💡',5800,'epic'],['Umbra Orb','🌑',5600,'epic'],
+['Chrono Shard','⏳',6200,'epic'],['Aether Shard','✨',6600,'epic'],
+['Nether Shard','🖤',6000,'epic'],['Prism Shard','🌈',6400,'epic'],
+['Celestial Shard','🌟',6800,'epic'],['Abyssal Shard','🌊',6500,'epic'],
+['Verdant Shard','🌿',5700,'epic'],['Ignis Shard','🔥',5900,'epic'],
+['Lucky Cat','🐈',950,'rare'],['Fortune Rabbit','🐇',880,'rare'],
+['Golden Butterfly','🦋',920,'rare'],['Silver Fox','🦊',840,'rare'],
+['Dream Catcher','🪶',780,'rare'],['Magic Mirror','🪞',860,'rare'],
+['Ancient Book','📖',740,'rare'],['Potion Flask','⚗️',700,'rare'],
+['Enchanted Ring','💍',680,'rare'],['Fire Orb','🔥',660,'rare'],
+['Water Orb','💧',640,'rare'],['Earth Orb','🌍',620,'rare'],
+['Wind Orb','🌪️',600,'rare'],['Lightning Orb','⚡',580,'rare'],
+['Ice Orb','❄️',560,'rare'],
+/* ===== +200 ПОДАРКОВ (common/rare/epic/legendary) ===== */
+['Panda Plush','🐼',180,'common'],['Cute Puppy','🐶',120,'common'],['Kitten','🐱',130,'common'],
+['Hamster','🐹',90,'common'],['Bunny','🐰',110,'common'],['Fox','🦊',140,'common'],
+['Bear Cub','🐻',160,'common'],['Koala','🐨',170,'common'],['Lion Cub','🦁',190,'common'],
+['Tiger Cub','🐯',200,'common'],['Monkey','🐵',85,'common'],['Piglet','🐷',95,'common'],
+['Frog','🐸',75,'common'],['Duck','🦆',80,'common'],['Chick','🐥',70,'common'],
+['Owl','🦉',150,'common'],['Bat','🦇',60,'common'],['Bee','🐝',55,'common'],
+['Ladybug','🐞',65,'common'],['Snail','🐌',50,'common'],['Turtle Plush','🐢',105,'common'],
+['Whale Plush','🐳',210,'common'],['Dolphin Plush','🐬',230,'common'],['Shark Plush','🦈',260,'common'],
+['Penguin Plush','🐧',240,'common'],['Seal','🦭',220,'common'],['Octopus Plush','🐙',190,'common'],
+['Crab','🦀',140,'common'],['Lobster','🦞',180,'common'],['Shrimp','🦐',120,'common'],
+['Fish','🐟',90,'common'],['Tropical Fish','🐠',110,'common'],['Blowfish','🐡',130,'common'],
+['Dragonfly','🪰',45,'common'],['Butterfly Pin','🦋',95,'common'],['Caterpillar','🐛',40,'common'],
+['Ant','🐜',35,'common'],['Spider','🕷️',50,'common'],['Scorpion','🦂',85,'common'],
+['Lizard','🦎',100,'common'],['Crocodile','🐊',280,'common'],['Elephant','🐘',310,'common'],
+['Giraffe','🦒',300,'common'],['Zebra','🦓',270,'common'],['Hippo','🦛',290,'common'],
+['Rhino','🦏',320,'common'],['Camel','🐪',250,'common'],['Llama','🦙',230,'common'],
+['Sheep','🐑',140,'common'],['Goat','🐐',150,'common'],['Cow','🐄',170,'common'],
+['Horse','🐴',200,'common'],['Donkey','🫏',180,'common'],['Deer','🦌',210,'common'],
+['Elk','🦌',260,'common'],['Squirrel','🐿️',130,'common'],['Raccoon','🦝',160,'common'],
+['Skunk','🦨',110,'common'],['Badger','🦡',140,'common'],['Otter','🦦',170,'common'],
+['Beaver','🦫',150,'common'],['Hedgehog','🦔',120,'common'],['Mouse','🐭',60,'common'],
+['Rat','🐀',55,'common'],['Mole','🐁',65,'common'],['Sloth','🦥',190,'common'],
+['Kangaroo','🦘',240,'common'],['Wombat','🐻‍❄️',210,'common'],['Polar Bear','🐻‍❄️',280,'common'],
+['Peacock','🦚',250,'common'],['Parrot','🦜',230,'common'],['Swan','🦢',220,'common'],
+['Goose','🪿',180,'common'],['Turkey','🦃',170,'common'],['Rooster','🐓',140,'common'],
+['Eagle','🦅',260,'common'],['Hawk','🦅',240,'common'],['Falcon','🦅',220,'common'],
+['Crow','🐦‍⬛',110,'common'],['Raven','🐦‍⬛',130,'common'],['Pigeon','🕊️',90,'common'],
+['Sparrow','🐦',75,'common'],['Robin','🐦',80,'common'],['Bluebird','🐦',85,'common'],
+['Hummingbird','🐦',120,'common'],['Woodpecker','🐦',95,'common'],['Pelican','🐦',150,'common'],
+['Flamingo','🦩',200,'common'],['Stork','🦢',170,'common'],['Crane','🕊️',190,'common'],
+['Dove','🕊️',160,'common'],['Apple','🍎',30,'common'],['Banana','🍌',25,'common'],
+['Orange','🍊',30,'common'],['Lemon','🍋',25,'common'],['Lime','🍈',25,'common'],
+['Grapes','🍇',40,'common'],['Strawberry','🍓',45,'common'],['Blueberry','🫐',50,'common'],
+['Raspberry','🫐',45,'common'],['Cherry','🍒',40,'common'],['Peach','🍑',50,'common'],
+['Pear','🍐',35,'common'],['Mango','🥭',55,'common'],['Kiwi','🥝',45,'common'],
+['Coconut','🥥',60,'common'],['Avocado','🥑',65,'common'],['Tomato','🍅',30,'common'],
+['Cucumber','🥒',25,'common'],['Carrot','🥕',25,'common'],['Corn','🌽',35,'common'],
+['Broccoli','🥦',40,'common'],['Mushroom','🍄',45,'common'],['Potato','🥔',20,'common'],
+['Bread','🍞',30,'common'],['Croissant','🥐',55,'common'],['Bagel','🥯',50,'common'],
+['Pretzel','🥨',45,'common'],['Pancake','🥞',70,'common'],['Waffle','🧇',65,'common'],
+['Omelette','🍳',80,'common'],['Bacon','🥓',75,'common'],['Hot Dog','🌭',90,'common'],
+['Sandwich','🥪',85,'common'],['Burger','🍔',120,'common'],['Fries','🍟',95,'common'],
+['Pizza','🍕',140,'common'],['Taco','🌮',110,'common'],['Burrito','🌯',130,'common'],
+['Salad','🥗',100,'common'],['Soup','🍲',90,'common'],['Ramen','🍜',115,'common'],
+['Spaghetti','🍝',125,'common'],['Rice','🍚',60,'common'],['Sushi','🍣',160,'common'],
+['Dumpling','🥟',105,'common'],['Paella','🥘',170,'common'],['Cheese','🧀',80,'common'],
+['Butter','🧈',55,'common'],['Egg','🥚',25,'common'],['Popcorn','🍿',70,'common'],
+['Lollipop','🍭',60,'common'],['Candy','🍬',40,'common'],['Chocolate','🍫',75,'common'],
+['Cookie','🍪',50,'common'],['Brownie','🍫',65,'common'],['Cupcake','🧁',80,'common'],
+['Pie','🥧',95,'common'],['Cake Slice','🍰',85,'common'],['Ice Cream Cone','🍦',70,'common'],
+['Sundae','🍨',90,'common'],['Milkshake','🥤',85,'common'],['Coffee','☕',60,'common'],
+['Tea','🍵',55,'common'],['Juice','🧃',65,'common'],['Soda','🥤',45,'common'],
+['Water','💧',10,'common'],['Milk','🥛',35,'common'],['Honey','🍯',100,'common'],
+['Jam','🍓',70,'common'],['Butterfly Rare','🦋',420,'rare'],['Dragonfly Rare','🪰',380,'rare'],
+['Firefly Rare','✨',450,'rare'],['Ladybug Rare','🐞',400,'rare'],['Bee Rare','🐝',430,'rare'],
+['Beetle Rare','🪲',410,'rare'],['Cricket Rare','🦗',370,'rare'],['Grasshopper','🦗',390,'rare'],
+['Mantis','🦗',460,'rare'],['Cockroach','🪳',350,'rare'],['Centipede','🐛',440,'rare'],
+['Scorpion Rare','🦂',520,'rare'],['Spider Rare','🕷️',500,'rare'],['Snake Rare','🐍',560,'rare'],
+['Lizard Rare','🦎',540,'rare'],['Gecko','🦎',510,'rare'],['Iguana','🦎',580,'rare'],
+['Chameleon Rare','🦎',600,'rare'],['Turtle Rare','🐢',550,'rare'],['Tortoise','🐢',620,'rare'],
+['Frog Rare','🐸',590,'rare'],['Toad','🐸',520,'rare'],['Newt','🦎',480,'rare'],
+['Salamander','🦎',570,'rare'],['Axolotl','🦎',680,'rare'],['Piranha','🐟',640,'rare'],
+['Eel','🐍',600,'rare'],['Stingray','🐟',700,'rare'],['Seahorse','🐴',660,'rare'],
+['Starfish','⭐',620,'rare'],['Jellyfish','🪼',750,'rare'],['Coral','🪸',690,'rare'],
+['Sea Urchin','🌊',580,'rare'],['Clownfish','🐠',720,'rare'],['Angel Fish','🐠',740,'rare'],
+['Puffer Fish','🐡',710,'rare'],['Swordfish','🐟',800,'rare'],['Marlin','🐟',780,'rare'],
+['Tuna','🐟',730,'rare'],['Salmon','🐟',760,'rare'],['Trout','🐟',700,'rare'],
+['Carp','🐟',680,'rare'],['Goldfish','🐠',650,'rare'],['Koi','🐟',820,'rare'],
+['Catfish','🐟',690,'rare'],['Anchovy','🐟',560,'rare'],['Sardine','🐟',540,'rare'],
+['Mackerel','🐟',590,'rare'],['Herring','🐟',570,'rare'],['Halibut','🐟',720,'rare'],
+['Flounder','🐟',680,'rare'],['Sword','⚔️',850,'rare'],['Dagger','🗡️',800,'rare'],
+['Axe','🪓',780,'rare'],['Hammer','🔨',750,'rare'],['Pickaxe','⛏️',720,'rare'],
+['Shovel','🪏',680,'rare'],['Rake','🧹',640,'rare'],['Wrench','🔧',700,'rare'],
+['Screwdriver','🪛',660,'rare'],['Pliers','🔧',650,'rare'],['Saw','🪚',710,'rare'],
+['Drill','🪛',730,'rare'],['Tape Measure','📏',600,'rare'],['Level','📐',580,'rare'],
+['Compass','🧭',740,'rare'],['Telescope','🔭',880,'rare'],['Microscope','🔬',920,'rare'],
+['Binoculars','🔭',840,'rare'],['Magnifying Glass','🔍',760,'rare'],['Flashlight','🔦',700,'rare'],
+['Lantern','🏮',780,'rare'],['Oil Lamp','🪔',720,'rare'],['Candle','🕯️',560,'rare'],
+['Torch','🔥',580,'rare'],['Campfire','🔥',700,'rare'],['Matches','🔥',480,'rare'],
+['Lighter','🔥',500,'rare'],['Tent','⛺',820,'rare'],['Backpack','🎒',760,'rare'],
+['Map','🗺️',650,'rare'],['Compass Rare','🧭',800,'rare'],['Binoculars Rare','🔭',860,'rare'],
+['Rope','🪢',620,'rare'],['Carabiner','🪢',660,'rare'],['Sleeping Bag','🛌',780,'rare'],
+['Canteen','🥤',600,'rare'],['Hiking Boots','🥾',750,'rare'],['Jacket','🧥',790,'rare'],
+['Hat Rare','🎩',620,'rare'],['Scarf','🧣',640,'rare'],['Gloves','🧤',600,'rare'],
+['Sunglasses','🕶️',680,'rare'],['Watch Rare','⌚',820,'rare'],['Ring Rare','💍',860,'rare'],
+['Necklace','📿',880,'rare'],['Bracelet','📿',840,'rare'],['Brooch','📿',800,'rare'],
+['Earrings','📿',780,'rare'],['Crown Rare','👑',940,'rare'],['Tiara','👑',900,'rare'],
+['Diadem','👑',880,'rare'],['Circlet','👑',860,'rare'],['Wand Rare','🪄',920,'rare'],
+['Staff','🪄',950,'rare'],['Scepter Rare','⚜️',980,'rare'],['Orb Rare','🔮',1000,'rare'],
+['Crystal Rare','💎',960,'rare'],['Gem Rare','💎',940,'rare'],['Amulet','📿',900,'rare'],
+['Talisman','📿',880,'rare'],['Charm','📿',860,'rare'],['Relic','🏺',920,'rare'],
+['Artifact','🏺',940,'rare'],['Idol','🗿',960,'rare'],['Totem','🗿',900,'rare'],
+['Relic Rare','🏺',980,'rare'],['Grimoire','📖',1000,'rare'],['Tome','📖',960,'rare'],
+['Scroll Rare','📜',900,'rare'],['Codex','📖',980,'rare'],['Manuscript','📜',940,'rare'],
+['Parchment','📜',880,'rare'],['Map Rare','🗺️',900,'rare'],['Atlas','🗺️',960,'rare'],
+['Globe','🌐',940,'rare'],['Astrolabe','🔭',980,'rare'],['Sextant','🔭',960,'rare'],
+['Hourglass','⏳',920,'rare'],['Sundial','☀️',900,'rare'],['Pocket Watch Rare','⌚',980,'rare'],
+['Music Box Rare','🎼',1000,'rare'],['Record Player Rare','📻',960,'rare'],['Gramophone Rare','📻',980,'rare'],
+['Radio','📻',940,'rare'],['Walkie Talkie','📻',920,'rare'],['Telephone','☎️',900,'rare'],
+['Rotary Phone','☎️',940,'rare'],['Cell Phone','📱',880,'rare'],['Smartphone','📱',900,'rare'],
+['Tablet','📱',920,'rare'],['Laptop','💻',940,'rare'],['Desktop','🖥️',960,'rare'],
+['Monitor','🖥️',940,'rare'],['Keyboard','⌨️',900,'rare'],['Mouse','🖱️',880,'rare'],
+['Webcam','📷',860,'rare'],['Microphone','🎤',900,'rare'],['Headphones','🎧',920,'rare'],
+['Speaker','🔊',900,'rare'],['Amplifier','🔊',920,'rare'],['Turntable','📻',940,'rare'],
+['Cassette','📼',900,'rare'],['Vinyl','💿',920,'rare'],['CD','💿',900,'rare'],
+['DVD','📀',920,'rare'],['VHS','📼',900,'rare'],['Floppy','💾',900,'rare'],
+['USB','💾',920,'rare'],['Hard Drive','💾',940,'rare'],['SSD','💾',960,'rare'],
+['RAM','💾',940,'rare'],['CPU','💾',980,'rare'],['GPU','💾',1000,'rare'],
+['Motherboard','💾',960,'rare'],['Power Supply','🔌',900,'rare'],['Cable','🔌',880,'rare'],
+['Charger','🔌',900,'rare'],['Battery','🔋',880,'rare'],['Power Bank','🔋',920,'rare'],
+['Solar Panel','☀️',940,'rare'],['Wind Turbine','🌬️',960,'rare'],['Generator','⚡',980,'rare'],
+['Transformer','⚡',1000,'rare'],['Tesla Coil','⚡',1020,'rare'],['Van de Graaff','⚡',1040,'rare'],
+['Electromagnet','🧲',960,'rare'],['Magnet','🧲',900,'rare'],['Compass Magnet','🧭',920,'rare'],
+['Dragon Scale Epic','🐉',3400,'epic'],['Phoenix Feather Epic','🪶',3600,'epic'],
+['Unicorn Horn','🦄',3800,'epic'],['Griffin Claw','🦅',3700,'epic'],
+['Kraken Tentacle','🐙',3500,'epic'],['Hydra Head','🐍',3900,'epic'],
+['Basilisk Eye','🐍',4000,'epic'],['Manticore Tail','🦁',3800,'epic'],
+['Chimera Fang','🦁',3700,'epic'],['Wyvern Wing','🐉',3600,'epic'],
+['Drake Claw','🐉',3500,'epic'],['Wyrm Scale','🐉',3900,'epic'],
+['Lich Crown','👑',4100,'epic'],['Necromancer Orb','🔮',4000,'epic'],
+['Necronomicon','📖',4200,'epic'],['Soul Gem','💎',3900,'epic'],
+['Shadow Crystal','🌑',3800,'epic'],['Void Shard','🌑',4000,'epic'],
+['Abyss Pearl','🦪',3900,'epic'],['Rift Stone','🪨',4100,'epic'],
+['Portal Key','🔑',4200,'epic'],['Dimension Map','🗺️',4300,'epic'],
+['Time Crystal','⏳',4400,'epic'],['Chrono Orb','⏳',4500,'epic'],
+['Astral Map','🗺️',4300,'epic'],['Star Chart','🌟',4200,'epic'],
+['Nebula Dust','✨',4000,'epic'],['Comet Core','☄️',4100,'epic'],
+['Meteor Shard','🌑',4200,'epic'],['Planet Core','🪐',4300,'epic'],
+['Galaxy Pearl','🌌',4400,'epic'],['Cosmic Dust','✨',4000,'epic'],
+['Solar Core','☀️',4500,'epic'],['Lunar Tear','🌙',4400,'epic'],
+['Eclipse Gem','🌘',4300,'epic'],['Aurora Crystal','🌈',4200,'epic'],
+['Prism Jewel','💎',4100,'epic'],['Rainbow Gem','🌈',4000,'epic'],
+['Sunstone','☀️',3900,'epic'],['Moonstone','🌙',3800,'epic'],
+['Starstone','⭐',3700,'epic'],['Bloodstone','🩸',3600,'epic'],
+['Firestone','🔥',3500,'epic'],['Icestone','❄️',3400,'epic'],
+['Thunderstone','⚡',3900,'epic'],['Earthstone','🌍',3800,'epic'],
+['Waterstone','💧',3700,'epic'],['Windstone','🌪️',3600,'epic'],
+['Lightstone','💡',3500,'epic'],['Darkstone','🌑',3400,'epic'],
+['Golden Scale','🐉',3500,'epic'],['Silver Scale','🐉',3300,'epic'],
+['Bronze Scale','🐉',3200,'epic'],['Crystal Scale','🐉',3400,'epic'],
+['Obsidian Scale','🐉',3600,'epic'],['Diamond Scale','🐉',3800,'epic'],
+['Ruby Scale','🐉',3700,'epic'],['Sapphire Scale','🐉',3600,'epic'],
+['Emerald Scale','🐉',3500,'epic'],['Amethyst Scale','🐉',3400,'epic'],
+['Dragon Bone','🦴',3300,'epic'],['Phoenix Ash','🔥',3500,'epic'],
+['Unicorn Blood','🩸',3700,'epic'],['Griffin Egg','🥚',3800,'epic'],
+['Kraken Ink','🦑',3600,'epic'],['Hydra Venom','🐍',3900,'epic'],
+['Basilisk Scale','🐍',4000,'epic'],['Manticore Sting','🦂',3800,'epic'],
+['Chimera Mane','🦁',3700,'epic'],['Wyvern Egg','🥚',3600,'epic'],
+['Drake Egg','🥚',3500,'epic'],['Wyrm Egg','🥚',3900,'epic'],
+['Lich Phylactery','💀',4200,'epic'],['Necromancer Staff','🪄',4100,'epic'],
+['Soul Cage','🗝️',4000,'epic'],['Shadow Cloak','🧥',3900,'epic'],
+['Void Blade','🗡️',4000,'epic'],['Abyss Armor','🛡️',4100,'epic'],
+['Rift Blade','⚔️',4200,'epic'],['Portal Ring','💍',4300,'epic'],
+['Dimension Key','🔑',4400,'epic'],['Time Staff','🪄',4500,'epic'],
+['Chrono Blade','⚔️',4600,'epic'],['Astral Staff','🪄',4700,'epic'],
+['Star Blade','⚔️',4600,'epic'],['Nebula Staff','🪄',4500,'epic'],
+['Comet Blade','⚔️',4400,'epic'],['Meteor Staff','🪄',4300,'epic'],
+['Planet Blade','⚔️',4200,'epic'],['Galaxy Staff','🪄',4100,'epic'],
+['Cosmic Blade','⚔️',4000,'epic'],['Solar Blade Epic','☀️',3900,'epic'],
+['Lunar Blade Epic','🌙',3800,'epic'],['Eclipse Blade Epic','🌘',3700,'epic'],
+['Aurora Staff','🪄',3600,'epic'],['Prism Staff','🪄',3500,'epic'],
+['Rainbow Blade','⚔️',3400,'epic'],['Sunstone Blade','⚔️',3300,'epic'],
+['Moonstone Staff','🪄',3200,'epic'],['Starstone Staff','🪄',3100,'epic'],
+['Bloodstone Blade','⚔️',3000,'epic'],['Firestone Staff','🪄',2900,'epic'],
+['Icestone Blade','⚔️',2800,'epic'],['Thunderstone Staff','🪄',2700,'epic'],
+['Earthstone Blade','⚔️',2600,'epic'],['Waterstone Staff','🪄',2500,'epic'],
+['Windstone Blade','⚔️',2400,'epic'],['Lightstone Staff','🪄',2300,'epic'],
+['Darkstone Blade','⚔️',2200,'epic'],['Golden Dragon Scale','🐉',3900,'legendary'],
+['Silver Dragon Scale','🐉',3800,'legendary'],['Bronze Dragon Scale','🐉',3700,'legendary'],
+['Crystal Dragon Scale','🐉',3600,'legendary'],['Obsidian Dragon Scale','🐉',3500,'legendary'],
+['Diamond Dragon Scale','🐉',3400,'legendary'],['Ruby Dragon Scale','🐉',3300,'legendary'],
+['Sapphire Dragon Scale','🐉',3200,'legendary'],['Emerald Dragon Scale','🐉',3100,'legendary'],
+['Amethyst Dragon Scale','🐉',3000,'legendary'],['Golden Phoenix Feather','🪶',3900,'legendary'],
+['Silver Phoenix Feather','🪶',3800,'legendary'],['Bronze Phoenix Feather','🪶',3700,'legendary'],
+['Crystal Phoenix Feather','🪶',3600,'legendary'],['Obsidian Phoenix Feather','🪶',3500,'legendary'],
+['Diamond Phoenix Feather','🪶',3400,'legendary'],['Ruby Phoenix Feather','🪶',3300,'legendary'],
+['Sapphire Phoenix Feather','🪶',3200,'legendary'],['Emerald Phoenix Feather','🪶',3100,'legendary'],
+['Amethyst Phoenix Feather','🪶',3000,'legendary'],['Golden Unicorn Horn','🦄',3900,'legendary'],
+['Silver Unicorn Horn','🦄',3800,'legendary'],['Bronze Unicorn Horn','🦄',3700,'legendary'],
+['Crystal Unicorn Horn','🦄',3600,'legendary'],['Obsidian Unicorn Horn','🦄',3500,'legendary'],
+['Diamond Unicorn Horn','🦄',3400,'legendary'],['Ruby Unicorn Horn','🦄',3300,'legendary'],
+['Sapphire Unicorn Horn','🦄',3200,'legendary'],['Emerald Unicorn Horn','🦄',3100,'legendary'],
+['Amethyst Unicorn Horn','🦄',3000,'legendary'],['Golden Griffin Claw','🦅',3900,'legendary'],
+['Silver Griffin Claw','🦅',3800,'legendary'],['Bronze Griffin Claw','🦅',3700,'legendary'],
+['Crystal Griffin Claw','🦅',3600,'legendary'],['Obsidian Griffin Claw','🦅',3500,'legendary'],
+['Diamond Griffin Claw','🦅',3400,'legendary'],['Ruby Griffin Claw','🦅',3300,'legendary'],
+['Sapphire Griffin Claw','🦅',3200,'legendary'],['Emerald Griffin Claw','🦅',3100,'legendary'],
+['Amethyst Griffin Claw','🦅',3000,'legendary'],['Golden Kraken Tentacle','🐙',3900,'legendary'],
+['Silver Kraken Tentacle','🐙',3800,'legendary'],['Bronze Kraken Tentacle','🐙',3700,'legendary'],
+['Crystal Kraken Tentacle','🐙',3600,'legendary'],['Obsidian Kraken Tentacle','🐙',3500,'legendary'],
+['Diamond Kraken Tentacle','🐙',3400,'legendary'],['Ruby Kraken Tentacle','🐙',3300,'legendary'],
+['Sapphire Kraken Tentacle','🐙',3200,'legendary'],['Emerald Kraken Tentacle','🐙',3100,'legendary'],
+['Amethyst Kraken Tentacle','🐙',3000,'legendary'],['Golden Hydra Head','🐍',3900,'legendary'],
+['Silver Hydra Head','🐍',3800,'legendary'],['Bronze Hydra Head','🐍',3700,'legendary'],
+['Crystal Hydra Head','🐍',3600,'legendary'],['Obsidian Hydra Head','🐍',3500,'legendary'],
+['Diamond Hydra Head','🐍',3400,'legendary'],['Ruby Hydra Head','🐍',3300,'legendary'],
+['Sapphire Hydra Head','🐍',3200,'legendary'],['Emerald Hydra Head','🐍',3100,'legendary'],
+['Amethyst Hydra Head','🐍',3000,'legendary']
+].map((g,i)=>({id:i+1,name:g[0],emoji:g[1],price:g[2],rarity:g[3]}));
+
+const CASES = [
+ {id:'halloween',name:'Halloween Case',icon:'🎃',desc:'Тьма, тыквы и привидения',price:250,items:[
+   {name:'Witch Hat',emoji:'🧙',chance:40,rarity:'common'},{name:'Mad Pumpkin',emoji:'🎃',chance:30,rarity:'rare'},
+   {name:'Skull Flower',emoji:'💀',chance:15,rarity:'rare'},{name:'Electric Skull',emoji:'⚡',chance:9,rarity:'epic'},
+   {name:'Voodoo Doll',emoji:'🪆',chance:5,rarity:'epic'},{name:'Spy Agaric',emoji:'🍄',chance:1,rarity:'legendary'}
+ ]},
+ {id:'winter',name:'Winter Case',icon:'❄️',desc:'Снег, лёд и праздник',price:350,items:[
+   {name:'Snow Mittens',emoji:'🧤',chance:40,rarity:'common'},{name:'Jingle Bells',emoji:'🔔',chance:30,rarity:'common'},
+   {name:'Snow Globe',emoji:'🌐',chance:15,rarity:'rare'},{name:'Frost Crystal',emoji:'❄️',chance:9,rarity:'epic'},
+   {name:'Frost Mantle',emoji:'🧥',chance:5,rarity:'epic'},{name:'Frost Queen',emoji:'❄️',chance:1,rarity:'legendary'}
+ ]},
+ {id:'valentine',name:'Valentine Case',icon:'💘',desc:'Любовь и романтика',price:300,items:[
+   {name:'Cookie Heart',emoji:'🍪',chance:40,rarity:'common'},{name:'Love Potion',emoji:'🧪',chance:30,rarity:'common'},
+   {name:'Cupid Charm',emoji:'💘',chance:15,rarity:'rare'},{name:'Heart Locket',emoji:'💝',chance:9,rarity:'epic'},
+   {name:'Cupid Arrow',emoji:'🏹',chance:5,rarity:'epic'},{name:'Eternal Rose Gold',emoji:'🌹',chance:1,rarity:'mythic'}
+ ]},
+ {id:'dragon',name:'Dragon Case',icon:'🐉',desc:'Драконы, яйца и пламя',price:600,items:[
+   {name:'Dragon Egg',emoji:'🥚',chance:40,rarity:'rare'},{name:'Baby Dragon',emoji:'🐲',chance:30,rarity:'epic'},
+   {name:'Dragon Scale',emoji:'🐉',chance:15,rarity:'epic'},{name:'Dragon Heart',emoji:'❤️',chance:9,rarity:'epic'},
+   {name:'Tiny Dragon',emoji:'🐉',chance:5,rarity:'legendary'},{name:'Golden Dragon',emoji:'🐲',chance:1,rarity:'mythic'}
+ ]},
+ {id:'space',name:'Space Case',icon:'🌌',desc:'Космос, звёзды и планеты',price:500,items:[
+   {name:'Comet',emoji:'☄️',chance:40,rarity:'rare'},{name:'Moon Pendant',emoji:'🌙',chance:30,rarity:'epic'},
+   {name:'Planet Saturn',emoji:'🪐',chance:15,rarity:'epic'},{name:'Cosmic Egg',emoji:'🥚',chance:9,rarity:'epic'},
+   {name:'Galaxy',emoji:'🌌',chance:5,rarity:'legendary'},{name:'Nebula Core',emoji:'🌌',chance:1,rarity:'mythic'}
+ ]},
+ {id:'royal',name:'Royal Case',icon:'👑',desc:'Короны, золото и власть',price:750,items:[
+   {name:'Top Hat',emoji:'🎩',chance:40,rarity:'rare'},{name:'Golden Mask',emoji:'🎭',chance:30,rarity:'legendary'},
+   {name:'Royal Scepter',emoji:'⚜️',chance:15,rarity:'legendary'},{name:'Solar Crown',emoji:'👑',chance:9,rarity:'mythic'},
+   {name:'Celestial Crown',emoji:'👑',chance:5,rarity:'mythic'},{name:'Royal Crown',emoji:'👑',chance:1,rarity:'mythic'}
+ ]},
+ {id:'cyber',name:'Cyber Case',icon:'🤖',desc:'Неон, будущее и технологии',price:400,items:[
+   {name:'Pixel Alien',emoji:'👾',chance:40,rarity:'rare'},{name:'Mini Robot',emoji:'🤖',chance:30,rarity:'common'},
+   {name:'Neon Blade',emoji:'⚔️',chance:15,rarity:'epic'},{name:'Cyber Dragon',emoji:'🤖',chance:9,rarity:'epic'},
+   {name:'Quantum Core',emoji:'⚛️',chance:5,rarity:'epic'},{name:'God of Thunder',emoji:'⚡',chance:1,rarity:'mythic'}
+ ]},
+ {id:'ocean',name:'Ocean Case',icon:'🌊',desc:'Море, волны и глубина',price:450,items:[
+   {name:'Shell',emoji:'🐚',chance:40,rarity:'common'},{name:'Dolphin',emoji:'🐬',chance:30,rarity:'rare'},
+   {name:'Shark',emoji:'🦈',chance:15,rarity:'epic'},{name:'Cosmic Whale',emoji:'🐳',chance:9,rarity:'legendary'},
+   {name:'Ocean Heart',emoji:'🌊',chance:5,rarity:'legendary'},{name:'Abyssal Leviathan',emoji:'🐙',chance:1,rarity:'mythic'}
+ ]},
+ {id:'love',name:'Love Case',icon:'❤️',desc:'Сердце, романтика и чувства',price:280,items:[
+   {name:'Heart with Bow',emoji:'💝',chance:40,rarity:'common'},{name:'Love Potion',emoji:'🧪',chance:30,rarity:'common'},
+   {name:'Valentine Box',emoji:'💝',chance:15,rarity:'rare'},{name:'Cupid Charm',emoji:'💘',chance:9,rarity:'rare'},
+   {name:'Heart Locket',emoji:'💝',chance:5,rarity:'epic'},{name:'Cupid Arrow',emoji:'🏹',chance:1,rarity:'epic'}
+ ]},
+ {id:'easter',name:'Easter Case',icon:'🐰',desc:'Весна, яйца и кролики',price:240,items:[
+   {name:'Easter Egg',emoji:'🥚',chance:40,rarity:'common'},{name:'Jelly Bunny',emoji:'🐰',chance:30,rarity:'common'},
+   {name:'Bunny Muffin',emoji:'🧁',chance:15,rarity:'common'},{name:'Sakura Branch',emoji:'🌸',chance:9,rarity:'epic'},
+   {name:'Lucky Clover',emoji:'🍀',chance:5,rarity:'rare'},{name:'Rainbow',emoji:'🌈',chance:1,rarity:'rare'}
+ ]},
+ {id:'magic',name:'Magic Case',icon:'🪄',desc:'Заклинания и чудеса',price:550,items:[
+   {name:'Magic Mushroom',emoji:'🍄',chance:40,rarity:'common'},{name:'Magic Potion',emoji:'🧪',chance:30,rarity:'rare'},
+   {name:'Magic Wand',emoji:'🪄',chance:15,rarity:'epic'},{name:'Magic Portal',emoji:'🌀',chance:9,rarity:'legendary'},
+   {name:'Arcane Scroll',emoji:'📜',chance:5,rarity:'epic'},{name:'Infinity Gem',emoji:'💠',chance:1,rarity:'mythic'}
+ ]},
+ {id:'food',name:'Food Case',icon:'🍔',desc:'Вкусности и сладости',price:220,items:[
+   {name:'Donut',emoji:'🍩',chance:40,rarity:'common'},{name:'Cupcake',emoji:'🧁',chance:30,rarity:'common'},
+   {name:'Chocolate Box',emoji:'🍫',chance:15,rarity:'common'},{name:'Delicious Cake',emoji:'🍰',chance:9,rarity:'common'},
+   {name:'Pineapple',emoji:'🍍',chance:5,rarity:'common'},{name:'Golden Apple',emoji:'🍎',chance:1,rarity:'epic'}
+ ]},
+ {id:'retro',name:'Retro Case',icon:'📻',desc:'Ретро, винтаж и старое',price:380,items:[
+   {name:'Camera',emoji:'📷',chance:40,rarity:'common'},{name:'Gamepad',emoji:'🎮',chance:30,rarity:'common'},
+   {name:'Retro TV',emoji:'📺',chance:15,rarity:'rare'},{name:'Gramophone',emoji:'📻',chance:9,rarity:'rare'},
+   {name:'Pocket Watch',emoji:'⌚',chance:5,rarity:'rare'},{name:'Swiss Watch',emoji:'⌚',chance:1,rarity:'common'}
+ ]},
+ {id:'animal',name:'Animal Case',icon:'🦊',desc:'Зверята и животные',price:320,items:[
+   {name:'Teddy Bear',emoji:'🧸',chance:40,rarity:'common'},{name:'Panda',emoji:'🐼',chance:30,rarity:'rare'},
+   {name:'Red Panda',emoji:'🦊',chance:15,rarity:'rare'},{name:'Penguin',emoji:'🐧',chance:9,rarity:'rare'},
+   {name:'Moon Rabbit',emoji:'🐇',chance:5,rarity:'rare'},{name:'Scared Cat',emoji:'🙀',chance:1,rarity:'epic'}
+ ]}
+];
+const RARITY_ORDER={common:0,rare:1,epic:2,legendary:3,mythic:4};
+const RARITY_LABEL={common:'Common',rare:'Rare',epic:'Epic',legendary:'Legendary',mythic:'Mythic'};
+const STORAGE='giftup_demo_v1';
+const $=id=>document.getElementById(id);
+let state,sourceId=null,targetId=null,sourceUid=null,pickMode='source',filter='all',sortMode='default',wheelAngle=0,displayChance=100,targetChance=100,animating=false,soundOn=true,audioCtx=null,lastTick=0;
+let idleRollTimer=null;
+const THEMES=[
+ {id:'mint',name:'Мята',bg:'#090a0f',accent:'#34d399',accent2:'#10b981',panel:'rgba(20,23,34,.72)',glow:'rgba(16,185,129,.2)',swatch:'linear-gradient(135deg,#059669,#34d399)'},
+ {id:'neon',name:'Неон',bg:'#07080d',accent:'#22d3ee',accent2:'#a855f7',panel:'rgba(18,20,32,.72)',glow:'rgba(34,211,238,.2)',swatch:'linear-gradient(135deg,#22d3ee,#a855f7)'},
+ {id:'sunset',name:'Закат',bg:'#120a08',accent:'#fb923c',accent2:'#f43f5e',panel:'rgba(30,18,16,.72)',glow:'rgba(251,146,60,.2)',swatch:'linear-gradient(135deg,#fb923c,#f43f5e)'},
+ {id:'ocean',name:'Океан',bg:'#06101a',accent:'#38bdf8',accent2:'#2563eb',panel:'rgba(14,24,38,.72)',glow:'rgba(56,189,248,.2)',swatch:'linear-gradient(135deg,#38bdf8,#2563eb)'},
+ {id:'rose',name:'Роза',bg:'#12060c',accent:'#fb7185',accent2:'#e11d48',panel:'rgba(30,14,22,.72)',glow:'rgba(251,113,133,.2)',swatch:'linear-gradient(135deg,#fb7185,#e11d48)'},
+ {id:'gold',name:'Золото',bg:'#100d05',accent:'#fbbf24',accent2:'#d97706',panel:'rgba(28,24,14,.72)',glow:'rgba(251,191,36,.2)',swatch:'linear-gradient(135deg,#fbbf24,#d97706)'},
+ {id:'lavender',name:'Лаванда',bg:'#0d0a18',accent:'#c084fc',accent2:'#7c3aed',panel:'rgba(24,18,38,.72)',glow:'rgba(192,132,252,.2)',swatch:'linear-gradient(135deg,#c084fc,#7c3aed)'},
+ {id:'acid',name:'Кислота',bg:'#0a1006',accent:'#a3e635',accent2:'#65a30d',panel:'rgba(18,26,14,.72)',glow:'rgba(163,230,53,.2)',swatch:'linear-gradient(135deg,#a3e635,#65a30d)'},
+ {id:'blood',name:'Кровь',bg:'#100606',accent:'#ef4444',accent2:'#991b1b',panel:'rgba(28,14,14,.72)',glow:'rgba(239,68,68,.2)',swatch:'linear-gradient(135deg,#ef4444,#991b1b)'},
+ {id:'mono',name:'Монохром',bg:'#0a0a0a',accent:'#e5e7eb',accent2:'#9ca3af',panel:'rgba(24,24,24,.75)',glow:'rgba(229,231,235,.12)',swatch:'linear-gradient(135deg,#e5e7eb,#6b7280)'}
+];
+function freshState(){const lp=GIFTS_DATABASE.find(g=>g.name==='Lol Pop');const id='#TG-'+Math.floor(100000+Math.random()*900000);return{balance:2500,inventory:[{uid:Date.now(),giftId:lp?lp.id:1}],history:[],attempts:0,wins:0,playerId:id,sound:true,nick:'Коллекционер',avatar:null,theme:'mint',vip:false};}
+function loadState(){try{const raw=localStorage.getItem(STORAGE);if(raw){const s=JSON.parse(raw);if(s&&Array.isArray(s.inventory)&&typeof s.balance==='number'){if(!s.nick)s.nick='Коллекционер';if(!s.theme)s.theme='mint';if(s.avatar===undefined)s.avatar=null;if(s.vip===undefined)s.vip=false;return s;}}}catch(e){}return freshState();}
+function save(){try{localStorage.setItem(STORAGE,JSON.stringify(state));}catch(e){toast('Не удалось сохранить данные');}}
+state=loadState();soundOn=state.sound!==false;
+function gift(id){return GIFTS_DATABASE.find(g=>g.id===Number(id));}
+function invGift(item){return gift(item.giftId);}
+function money(n){return Math.round(n).toLocaleString('ru-RU')+' ⭐';}
+function toast(msg){$('toast').textContent=msg;$('toast').classList.add('show');clearTimeout(toast.timer);toast.timer=setTimeout(()=>$('toast').classList.remove('show'),2100);}
+function haptic(type='light'){try{const tg=window.Telegram?.WebApp;if(type==='success')tg?.HapticFeedback?.notificationOccurred('success');else if(type==='error')tg?.HapticFeedback?.notificationOccurred('error');else tg?.HapticFeedback?.impactOccurred(type);}catch(e){}}
+function audio(){if(!soundOn)return null;try{audioCtx ||= new (window.AudioContext||window.webkitAudioContext)();if(audioCtx.state==='suspended')audioCtx.resume();return audioCtx;}catch(e){return null;}}
+function tone(freq=440,dur=.07,type='sine',vol=.035,when=0){const c=audio();if(!c)return;const o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.setValueAtTime(freq,c.currentTime+when);g.gain.setValueAtTime(.0001,c.currentTime+when);g.gain.exponentialRampToValueAtTime(vol,c.currentTime+when+.008);g.gain.exponentialRampToValueAtTime(.0001,c.currentTime+when+dur);o.connect(g);g.connect(c.destination);o.start(c.currentTime+when);o.stop(c.currentTime+when+dur+.02);}
+function clickSound(){tone(520,.045,'sine',.018);}
+function winSound(){[523,659,784,1047].forEach((f,i)=>tone(f,.32,'sine',.045,i*.1));}
+function loseSound(){tone(115,.32,'triangle',.08);tone(78,.42,'sine',.045,.08);}
+function tickSound(speed){const now=performance.now();if(now-lastTick<Math.max(28,speed))return;lastTick=now;tone(950,.025,'square',.012);haptic('light');}
+function renderBalance(){$('balance').textContent=state.balance.toLocaleString('ru-RU');}
+function cardHTML(g,extra=''){return `<div class="gift-card ${g.rarity} ${extra}" data-gift="${g.id}"><div class="gift-emoji">${g.emoji}</div><div class="gift-name">${g.name}</div><div class="gift-price">${money(g.price)}</div><div class="rarity">${RARITY_LABEL[g.rarity]}</div></div>`;}
+function renderInventory(){const mini=$('miniInventory'),full=$('inventoryGrid');const items=state.inventory.slice(0,4);mini.innerHTML=items.length?items.map(it=>{const g=invGift(it);return g?cardHTML(g):''}).join(''):'<div class="empty" style="grid-column:1/-1">Инвентарь пока пуст</div>';full.innerHTML=state.inventory.length?state.inventory.map(it=>{const g=invGift(it);return g?cardHTML(g):''}).join(''):'<div class="empty" style="grid-column:1/-1"><span>🎁</span>Подарков пока нет</div>';$('inventoryCount').textContent=state.inventory.length+' предметов';}
+function getSortedShop(){let list=GIFTS_DATABASE.filter(g=>filter==='all'||g.rarity===filter);if(sortMode==='priceAsc')list=[...list].sort((a,b)=>a.price-b.price);else if(sortMode==='priceDesc')list=[...list].sort((a,b)=>b.price-a.price);else if(sortMode==='az')list=[...list].sort((a,b)=>a.name.localeCompare(b.name,'ru'));else if(sortMode==='za')list=[...list].sort((a,b)=>b.name.localeCompare(a.name,'ru'));else if(sortMode==='rarity')list=[...list].sort((a,b)=>(RARITY_ORDER[a.rarity]-RARITY_ORDER[b.rarity])||a.price-b.price);return list;}
+function renderShop(){const list=getSortedShop();$('shopGrid').innerHTML=list.map(g=>cardHTML(g)).join('');const labels={default:'⇅ По умолчанию',priceAsc:'⇅ Цена ↑',priceDesc:'⇅ Цена ↓',az:'⇅ А→Я',za:'⇅ Я→А',rarity:'⇅ Редкость'};$('sortBtn').textContent=labels[sortMode]||labels.default;}
+function renderHistory(){const el=$('historyList');if(!state.history.length){el.innerHTML='<div class="empty"><span>🪐</span>Здесь появятся результаты твоих апгрейдов и покупки.</div>';return;}el.innerHTML=state.history.slice(0,40).map((h,i)=>`<div class="history-row" style="animation-delay:${Math.min(i,8)*35}ms"><div class="history-icon">${h.emoji}</div><div style="min-width:0"><div style="font-size:11px;font-weight:850">${h.title}</div><div class="sub">${h.detail} · ${h.date}</div></div><div class="status ${h.win?'win':'lose'}">${h.status}</div></div>`).join('');}
+function renderProfile(){const rate=state.attempts?Math.round(state.wins/state.attempts*100):0,luck=Math.min(100,Math.round(state.wins*8+state.attempts*2));$('playerId').textContent=state.playerId;$('profileIdSub').textContent=state.playerId;$('attempts').textContent=state.attempts;$('wins').textContent=state.wins;$('winrate').textContent=rate+'%';$('winbar').style.width=rate+'%';$('luckLabel').textContent=(luck>70?'Везунчик':luck>35?'Игрок':'Новичок')+' · '+Math.max(1,Math.floor(luck/10)+1);$('luckbar').style.width=luck+'%';$('profileNick').textContent=state.nick||'Коллекционер';
+$('vipBadge').style.display=state.vip?'inline-flex':'none';$('vipCardLabel').textContent=state.vip?'GIFT//UP VIP':'GIFT//UP MEMBER';
+const ab=$('avatarBox');if(state.avatar){ab.innerHTML='<img src="'+state.avatar+'" alt="Аватар профиля" loading="lazy">';}else{ab.innerHTML='<span id="avatarEmoji">👤</span>';}
+const th=THEMES.find(t=>t.id===state.theme)||THEMES[0];$('currentThemeLabel').textContent='Тема: '+th.name;applyTheme(th);
+$('soundBtn').textContent=soundOn?'Вкл':'Выкл';$('soundLabel').textContent='Звук: '+(soundOn?'включён':'выключен');}
+function renderCases(){const el=$('casesGrid');el.innerHTML=CASES.map(c=>`<div class="case-card" data-case="${c.id}"><div class="case-count">${c.items.length} предметов</div><div class="case-icon">${c.icon}</div><div class="case-name">${c.name}</div><div class="case-desc">${c.desc}</div><div class="case-price">${money(c.price)}</div></div>`).join('');}
+function renderAll(){renderBalance();renderInventory();renderShop();renderCases();renderHistory();renderProfile();if(window.lucide)lucide.createIcons();}
+function switchScreen(name){clickSound();haptic('selection');document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('active',s.id==='screen-'+name));document.querySelectorAll('.nav-item').forEach((b,i)=>b.classList.toggle('active',b.dataset.screen===name));const idx=['upgrade','shop','cases','inventory','profile'].indexOf(name);if(idx>=0)$('navPill').style.transform=`translateX(${idx*100}%)`;if(name==='history')renderHistory();if(name==='profile')renderProfile();if(name==='cases')renderCases();if(name==='upgrade'){setTimeout(()=>{resizeCanvas();drawWheel();startChanceAnimation();},60);}else{stopChanceAnimation();}window.scrollTo({top:0,behavior:'smooth'});}
+document.querySelectorAll('.nav-item').forEach(b=>b.addEventListener('click',()=>switchScreen(b.dataset.screen)));
+document.querySelectorAll('[data-goto]').forEach(b=>b.addEventListener('click',()=>switchScreen(b.dataset.goto)));
+function setSlot(which,g){if(which==='source'){sourceId=g?.id??null;$('sourceEmoji').textContent=g?.emoji||'🎁';$('sourceName').textContent=g?.name||'Выбрать из инвентаря';$('sourceValue').textContent=g?money(g.price):'—';$('sourceSlot').classList.toggle('selected',!!g);}else{targetId=g?.id??null;$('targetEmoji').textContent=g?.emoji||'💎';$('targetName').textContent=g?.name||'Выбрать цель';$('targetValue').textContent=g?money(g.price):'—';$('targetSlot').classList.toggle('selected',!!g);}updateChance();drawWheel();}
+function calcChance(srcPrice,dstPrice){if(!srcPrice||!dstPrice)return 100;if(dstPrice<=srcPrice)return 0;const ratio=dstPrice/srcPrice;const pct=85*Math.pow(1.5/ratio,1.55);return Math.max(0.01,Math.min(85,pct));}
+function updateChance(){const a=gift(sourceId),b=gift(targetId);if(!a){targetChance=100;}else if(!b){targetChance=100;}else{targetChance=calcChance(a.price,b.price);}$('chance').textContent=targetChance<1?targetChance.toFixed(2)+'%':targetChance.toFixed(1)+'%';$('multiplier').textContent='x'+(b&&a?(b.price/a.price).toFixed(2):'—');$('chance').style.color=targetChance>=50?'#d1fae5':targetChance>=20?'#fcd38a':'#fda4af';}
+function openPicker(which){if(animating)return;pickMode=which;$('pickerEyebrow').textContent=which==='source'?'YOUR INVENTORY':'TARGET GIFT';$('pickerTitle').textContent=which==='source'?'Выбери свой подарок':'Выбери цель апгрейда';const currentSource=gift(sourceId);let list=which==='source'?state.inventory.map(it=>({item:it,g:invGift(it)})).filter(x=>x.g).map(x=>({g:x.g,item:x.item})):GIFTS_DATABASE.filter(g=>!currentSource||g.price>currentSource.price).map(g=>({g}));list=[...list].sort((a,b)=>a.g.price-b.g.price);$('pickerGrid').innerHTML=list.length?list.map(({item,g})=>`<div class="gift-card ${g.rarity}" data-pick="${g.id}" data-uid="${item?.uid||''}"><div class="gift-emoji">${g.emoji}</div><div class="gift-name">${g.name}</div><div class="gift-price">${money(g.price)}</div><div class="rarity">${RARITY_LABEL[g.rarity]}</div></div>`).join(''):'<div class="empty" style="grid-column:1/-1">Нет подарков для выбора</div>';$('pickerModal').classList.add('show');}
+$('sourceSlot').addEventListener('click',()=>{clickSound();openPicker('source')});$('targetSlot').addEventListener('click',()=>{clickSound();openPicker('target')});
+$('pickerClose').addEventListener('click',()=>$('pickerModal').classList.remove('show'));
+$('pickerGrid').addEventListener('click',e=>{const el=e.target.closest('[data-pick]');if(!el)return;const g=gift(el.dataset.pick);if(pickMode==='source'){const uid=Number(el.dataset.uid);const item=state.inventory.find(x=>x.uid===uid);if(item){sourceId=g.id;sourceUid=uid;setSlot('source',g);}}else setSlot('target',g);$('pickerModal').classList.remove('show');clickSound();});
+function chooseRandomTarget(){if(!sourceId){toast('Сначала выбери свой подарок');return;}const src=gift(sourceId);const options=GIFTS_DATABASE.filter(g=>g.price>src.price);const g=options[Math.floor(Math.random()*options.length)]||GIFTS_DATABASE[0];setSlot('target',g);}
+$('quickBtn').addEventListener('click',()=>{clickSound();chooseRandomTarget();});
+$('shopFilters').addEventListener('click',e=>{const b=e.target.closest('[data-filter]');if(!b)return;filter=b.dataset.filter;document.querySelectorAll('[data-filter]').forEach(x=>x.classList.toggle('active',x===b));renderShop();clickSound();});
+$('sortBtn').addEventListener('click',()=>{const order=['default','priceAsc','priceDesc','az','za','rarity'];sortMode=order[(order.indexOf(sortMode)+1)%order.length];renderShop();clickSound();});
+let pendingBuyId=null;
+function buyGift(id){const g=gift(id);if(!g)return;if(state.balance<g.price){toast('Недостаточно демо-очков ⭐');haptic('error');return;}pendingBuyId=id;$('buyTitle').textContent='Купить «'+g.name+'»?';$('buyText').textContent='Цена: '+money(g.price)+'. После покупки предмет появится в инвентаре.';$('buyModal').classList.add('show');clickSound();}
+$('buyConfirm').addEventListener('click',()=>{if(!pendingBuyId)return;const g=gift(pendingBuyId);if(!g)return;if(state.balance<g.price){toast('Недостаточно демо-очков ⭐');$('buyModal').classList.remove('show');pendingBuyId=null;return;}state.balance-=g.price;state.inventory.push({uid:Date.now()+Math.random(),giftId:g.id});state.history.unshift({emoji:g.emoji,title:'Предмет добавлен',detail:g.name+' · −'+money(g.price),date:new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}),win:true,status:'ДОБАВЛЕН'});save();renderAll();$('buyModal').classList.remove('show');pendingBuyId=null;toast(g.name+' добавлен в инвентарь');haptic('success');tone(740,.12,'sine',.035);switchScreen('inventory');});
+$('buyClose').addEventListener('click',()=>{$('buyModal').classList.remove('show');pendingBuyId=null;});
+$('buyCancel').addEventListener('click',()=>{$('buyModal').classList.remove('show');pendingBuyId=null;});
+$('shopGrid').addEventListener('click',e=>{const c=e.target.closest('[data-gift]');if(c){clickSound();buyGift(c.dataset.gift);}});
+$('inventoryGrid').addEventListener('click',e=>{const c=e.target.closest('[data-gift]');if(c){const g=gift(c.dataset.gift);setSlot('source',g);const item=state.inventory.find(x=>x.giftId===g.id);sourceUid=item?.uid||null;switchScreen('upgrade');toast('Подарок выбран для апгрейда');}});
+$('miniInventory').addEventListener('click',e=>{const c=e.target.closest('[data-gift]');if(c){const g=gift(c.dataset.gift);const item=state.inventory.find(x=>x.giftId===g.id);sourceUid=item?.uid||null;setSlot('source',g);toast('Подарок выбран');}});
+$('soundBtn').addEventListener('click',()=>{soundOn=!soundOn;state.sound=soundOn;save();renderProfile();if(soundOn)clickSound();});
+$('copyId').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(state.playerId);$('copyId').innerHTML='<i data-lucide="check"></i>';lucide.createIcons();toast('ID скопирован');setTimeout(()=>{$('copyId').innerHTML='<i data-lucide="copy"></i>';lucide.createIcons();},1400);}catch(e){toast(state.playerId);}});
+$('resetBtn').addEventListener('click',()=>{if(!confirm('Сбросить весь демо-прогресс?'))return;localStorage.removeItem(STORAGE);state=freshState();sourceId=targetId=sourceUid=null;setSlot('source',null);setSlot('target',null);save();renderAll();toast('Прогресс сброшен');switchScreen('upgrade');});
+$('editNickBtn').addEventListener('click',()=>{const n=prompt('Введи новый ник (до 20 символов):',state.nick||'Коллекционер');if(n===null)return;const clean=n.trim().slice(0,20);if(!clean){toast('Ник не может быть пустым');return;}state.nick=clean;save();renderProfile();toast('Ник обновлён');clickSound();});
+$('avatarBox').addEventListener('click',()=>$('avatarInput').click());
+$('avatarInput').addEventListener('change',e=>{const file=e.target.files&&e.target.files[0];if(!file)return;if(!file.type.startsWith('image/')){toast('Выбери изображение');return;}const reader=new FileReader();reader.onload=()=>{const img=new Image();img.onload=()=>{const max=256;const canvas=document.createElement('canvas');const scale=Math.min(1,max/Math.max(img.width,img.height));const w=Math.max(1,Math.round(img.width*scale)),h=Math.max(1,Math.round(img.height*scale));canvas.width=w;canvas.height=h;canvas.getContext('2d').drawImage(img,0,0,w,h);try{state.avatar=canvas.toDataURL('image/jpeg',0.82);save();renderProfile();toast('Аватар обновлён');haptic('success');}catch(err){toast('Не удалось сохранить аватар');}};img.src=reader.result;};reader.readAsDataURL(file);e.target.value='';});
+function applyTheme(t){const root=document.documentElement;root.style.setProperty('--bg',t.bg);root.style.setProperty('--panel',t.panel);root.style.setProperty('--green',t.accent2);root.style.setProperty('--mint',t.accent);root.style.setProperty('--accent',t.accent);root.style.setProperty('--accent2',t.accent2);root.style.setProperty('--glow',t.glow);root.style.setProperty('--flow1',t.accent);root.style.setProperty('--flow2',t.accent2);
+document.querySelectorAll('.primary').forEach(b=>b.style.background='linear-gradient(110deg,'+t.accent2+','+t.accent+')');
+document.querySelectorAll('.brand span').forEach(s=>s.style.color=t.accent);
+document.querySelectorAll('.nav-item.active').forEach(s=>s.style.color=t.accent);
+document.querySelectorAll('.nav-pill').forEach(s=>s.style.background=t.glow.replace('0.2','0.1'));
+document.querySelectorAll('.statbar span').forEach(s=>s.style.background='linear-gradient(90deg,'+t.accent2+','+t.accent+')');
+document.querySelectorAll('.chance').forEach(s=>s.style.textShadow='0 0 18px '+t.glow);
+document.querySelectorAll('.balance').forEach(s=>s.style.color=t.accent);
+document.body.style.background='radial-gradient(ellipse at 50% -20%,'+t.glow.replace('0.2','0.25')+' 0%,transparent 55%),'+t.bg;
+}
+function openThemeModal(){const grid=$('themeGrid');grid.innerHTML=THEMES.map(t=>`<div class="theme-item ${t.id===state.theme?'active':''}" data-theme="${t.id}"><div class="theme-swatch" style="background:${t.swatch}"></div><div><div class="theme-name">${t.name}</div><div class="theme-sub">${t.id==='mono'?'Классика':'Цветная'}</div></div></div>`).join('');$('themeModal').classList.add('show');clickSound();}
+$('openThemesBtn').addEventListener('click',openThemeModal);
+$('themeClose').addEventListener('click',()=>$('themeModal').classList.remove('show'));
+$('themeGrid').addEventListener('click',e=>{const item=e.target.closest('[data-theme]');if(!item)return;state.theme=item.dataset.theme;save();renderProfile();openThemeModal();clickSound();toast('Тема применена');haptic('selection');});
+function resizeCanvas(){const c=$('wheel');if(!c)return;const r=c.getBoundingClientRect();if(!r.width||!r.height)return;const d=Math.min(3,window.devicePixelRatio||1);c.width=Math.round(r.width*d);c.height=Math.round(r.height*d);const ctx=c.getContext('2d');ctx.setTransform(d,0,0,d,0,0);drawWheel();}
+function drawWheel(){const c=$('wheel');if(!c)return;const rect=c.getBoundingClientRect();if(!rect.width||!rect.height)return;const ctx=c.getContext('2d'),w=rect.width,h=rect.height,cx=w/2,cy=h/2,R=Math.min(w,h)*.465;ctx.clearRect(0,0,w,h);const chance=displayChance/100,winArc=Math.PI*2*chance,start=-Math.PI/2+wheelAngle;
+ctx.save();ctx.translate(cx,cy);
+ctx.beginPath();ctx.arc(0,0,R,0,Math.PI*2);ctx.strokeStyle='rgba(255,255,255,.08)';ctx.lineWidth=13;ctx.stroke();
+ctx.shadowBlur=22;ctx.shadowColor='#10b981';const grad=ctx.createLinearGradient(-R,-R,R,R);grad.addColorStop(0,'#10b981');grad.addColorStop(1,'#34d399');ctx.beginPath();ctx.arc(0,0,R,start,start+winArc);ctx.strokeStyle=grad;ctx.lineWidth=11;ctx.lineCap='round';ctx.stroke();ctx.shadowBlur=0;
+ctx.beginPath();ctx.arc(0,0,R,start+winArc,start+Math.PI*2);ctx.strokeStyle='rgba(148,163,184,.42)';ctx.lineWidth=11;ctx.stroke();
+for(let i=0;i<100;i++){const a=i/100*Math.PI*2+wheelAngle,inner=R-(i%5===0?17:10),outer=R-2;ctx.beginPath();ctx.moveTo(Math.cos(a)*inner,Math.sin(a)*inner);ctx.lineTo(Math.cos(a)*outer,Math.sin(a)*outer);ctx.strokeStyle=i%5===0?'rgba(220,255,244,.72)':'rgba(148,163,184,.27)';ctx.lineWidth=i%5===0?1.6:1;ctx.stroke();}
+const pulse=(performance.now()%1800)/1800;for(let j=0;j<3;j++){const a=-Math.PI/2-pulse*Math.PI*2-j*.55;ctx.beginPath();ctx.arc(Math.cos(a)*(R+8),Math.sin(a)*(R+8),2.1,0,Math.PI*2);ctx.fillStyle='#9fffe0';ctx.shadowColor='#34d399';ctx.shadowBlur=12;ctx.fill();}ctx.shadowBlur=0;
+ctx.beginPath();ctx.arc(0,0,R-22,0,Math.PI*2);ctx.strokeStyle='rgba(255,255,255,.045)';ctx.lineWidth=1;ctx.stroke();ctx.restore();
+}
+function animateWheel(){if(!animating){displayChance+=(targetChance-displayChance)*.12;drawWheel();if(Math.abs(targetChance-displayChance)>.08)requestAnimationFrame(animateWheel);else{displayChance=targetChance;drawWheel();}return;}drawWheel();}
+function easeOutQuint(t){return 1-Math.pow(1-t,5);}
+function runUpgrade(){if(animating)return;const src=gift(sourceId),dst=gift(targetId);if(!src||!dst){toast('Выбери оба подарка');haptic('error');return;}const item=state.inventory.find(x=>x.uid===sourceUid)||state.inventory.find(x=>x.giftId===src.id);if(!item){toast('Этого подарка уже нет в инвентаре');return;}if(dst.id===src.id){toast('Выбери другую цель');return;}if(dst.price<=src.price){toast('Цель должна быть дороже исходного подарка');return;}
+const chance=calcChance(src.price,dst.price);const won=Math.random()*100<chance;animating=true;$('upgradeBtn').disabled=true;$('upgradeBtn').textContent='⟳ ВРАЩЕНИЕ...';haptic('medium');const start=performance.now(),duration=6200+Math.random()*700,initial=wheelAngle,turns=6+Math.floor(Math.random()*3),winArc=Math.PI*2*(chance/100),loseArc=Math.PI*2-winArc;
+const pointerRelative=won?winArc*(.28+Math.random()*.44):winArc+loseArc*(.28+Math.random()*.44);
+const desiredRotation=((Math.PI*2-pointerRelative)%(Math.PI*2)+Math.PI*2)%(Math.PI*2);
+const delta=(desiredRotation-(initial%(Math.PI*2))+Math.PI*2)%(Math.PI*2);
+const final=initial+turns*Math.PI*2+delta;lastTick=0;let lastSector=-1;
+function frame(now){const t=Math.min(1,(now-start)/duration),e=easeOutQuint(t);wheelAngle=initial+(final-initial)*e;const sector=Math.floor((wheelAngle-initial)/(Math.PI/18));if(sector!==lastSector){lastSector=sector;tickSound(Math.max(28,180*(1-t)+25));$('pointer').style.transform=`translateX(-50%) rotate(${(Math.random()-.5)*(1-t)*22}deg)`;}drawWheel();if(t<1){requestAnimationFrame(frame);}else{wheelAngle=final;animating=false;$('pointer').style.transform='translateX(-50%) rotate(0deg)';$('upgradeBtn').disabled=false;$('upgradeBtn').textContent='✦ ЗАПУСТИТЬ АПГРЕЙД';finishUpgrade(won,src,dst,item);}}
+requestAnimationFrame(frame);}
+function finishUpgrade(won,src,dst,item){state.attempts++;if(won){state.wins++;const idx=state.inventory.findIndex(x=>x.uid===item.uid);if(idx>=0)state.inventory.splice(idx,1);state.inventory.push({uid:Date.now()+Math.random(),giftId:dst.id});state.history.unshift({emoji:dst.emoji,title:'Апгрейд успешен',detail:src.name+' → '+dst.name,date:new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}),win:true,status:'ПОБЕДА'});winSound();haptic('success');if(window.confetti){confetti({particleCount:130,spread:80,origin:{y:.62},colors:['#34d399','#fbbf24','#a78bfa','#ffffff']});setTimeout(()=>confetti({particleCount:70,angle:60,spread:55,origin:{x:0,y:.65}}),180);setTimeout(()=>confetti({particleCount:70,angle:120,spread:55,origin:{x:1,y:.65}}),280);}$('resultEmoji').textContent=dst.emoji;$('resultEyebrow').textContent='✦ UPGRADE SUCCESS';$('resultTitle').textContent='Апгрейд успешен!';$('resultText').textContent='Ты превратил '+src.name+' в '+dst.name+'. Предмет уже в инвентаре.';}else{const idx=state.inventory.findIndex(x=>x.uid===item.uid);if(idx>=0)state.inventory.splice(idx,1);state.history.unshift({emoji:src.emoji,title:'Апгрейд не удался',detail:src.name+' сгорел при попытке',date:new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}),win:false,status:'НЕУДАЧА'});loseSound();haptic('error');document.body.classList.add('shake');setTimeout(()=>document.body.classList.remove('shake'),480);$('resultEmoji').textContent='💨';$('resultEyebrow').textContent='UPGRADE FAILED';$('resultTitle').textContent='Не в этот раз';$('resultText').textContent=src.name+' не удалось улучшить. Попробуй с другим подарком.';}
+save();renderAll();$('resultModal').classList.add('show');if(!won){sourceId=null;sourceUid=null;setSlot('source',null);}else{sourceId=dst.id;sourceUid=state.inventory[state.inventory.length-1]?.uid;setSlot('source',dst);} }
+$('upgradeBtn').addEventListener('click',()=>{clickSound();runUpgrade();});
+function closeResult(){$('resultModal').classList.remove('show');}
+$('closeModal').addEventListener('click',closeResult);$('resultOk').addEventListener('click',closeResult);
+window.addEventListener('resize',()=>{setTimeout(resizeCanvas,60);});
+window.addEventListener('orientationchange',()=>{setTimeout(resizeCanvas,120);});
+let chanceLoop=null;
+function chanceAnimation(){chanceLoop=null;if(document.hidden||!$('screen-upgrade').classList.contains('active'))return;if(!animating){displayChance+=(targetChance-displayChance)*.09;if(Math.abs(targetChance-displayChance)<.03)displayChance=targetChance;drawWheel();}chanceLoop=requestAnimationFrame(chanceAnimation);}
+function startChanceAnimation(){if(chanceLoop===null&&!document.hidden&&$('screen-upgrade').classList.contains('active'))chanceLoop=requestAnimationFrame(chanceAnimation);}
+function stopChanceAnimation(){if(chanceLoop!==null){cancelAnimationFrame(chanceLoop);chanceLoop=null;}}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stopChanceAnimation();else startChanceAnimation();});
+const tiltedCards=new WeakSet();function tiltCards(root){root.querySelectorAll('.gift-card').forEach(card=>{if(tiltedCards.has(card))return;tiltedCards.add(card);card.addEventListener('pointermove',e=>{if(e.pointerType==='touch'||window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;const r=card.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;card.style.transform=`perspective(600px) rotateY(${x*6}deg) rotateX(${-y*6}deg) translateY(-2px)`;});card.addEventListener('pointerleave',()=>card.style.transform='');});}
+const observer=new MutationObserver(()=>{tiltCards($('shopGrid'));tiltCards($('inventoryGrid'));tiltCards($('miniInventory'));tiltCards($('pickerGrid'));});observer.observe(document.body,{childList:true,subtree:true});
+function initTelegram(){try{const tg=window.Telegram?.WebApp;if(tg){tg.ready();tg.expand();tg.setHeaderColor?.('#090a0f');tg.setBackgroundColor?.('#090a0f');}}catch(e){}}
+function splash(){const steps=[['Подключение к Telegram...',25],['Загрузка каталога NFT-подарков...',68],['Калибровка колеса удачи...',100]];let p=0,k=0;const timer=setInterval(()=>{p=Math.min(100,p+Math.ceil(Math.random()*4)+1);$('loadpct').textContent=p+'%';$('loadbar').style.width=p+'%';while(k<steps.length&&p>=steps[k][1]){$('loadstatus').textContent=steps[k][0];k++;}if(p>=100){clearInterval(timer);setTimeout(()=>{$('splash').classList.add('hide');setTimeout(resizeCanvas,80);},380);}},42);}
+$('vipKeyBtn').addEventListener('click',()=>{const k=($('vipKeyInput').value||'').trim();if(k==='Sari'){state.balance=999999;state.vip=true;save();renderAll();toast('VIP-доступ активирован! +999 999 ⭐');haptic('success');tone(880,.2,'sine',.05);$('vipKeyInput').value='';}else{toast('Неверный ключ');haptic('error');}});
+
+/* ===== КЕЙСЫ ===== */
+let pendingCaseId=null,caseRolling=false;
+function caseItemPrice(it,c){const dbGift=GIFTS_DATABASE.find(x=>x.name===it.name);return dbGift?dbGift.price:Math.round(c.price*2);}
+function rollItemHTML(it,price){return `<div class="case-roll-item ${it.rarity}"><div class="ri-emoji">${it.emoji}</div><div class="ri-name">${it.name}</div><div class="ri-price">${money(price)}</div><div class="ri-rarity">${RARITY_LABEL[it.rarity]}</div></div>`;}
+function idleRollHTML(c){let s='';for(let i=0;i<2;i++){c.items.forEach(it=>{s+=rollItemHTML(it,caseItemPrice(it,c));});}return s;}
+function startIdleRoll(c){const track=$('caseRollTrack');const wrap=$('caseRollWrap');wrap.classList.add('case-roll-idle');$('caseRollCenter').style.display='none';$('caseRollPointer').style.display='none';track.style.transform='';track.style.transition='none';track.innerHTML=idleRollHTML(c);}
+function stopIdleRoll(){const wrap=$('caseRollWrap');wrap.classList.remove('case-roll-idle');$('caseRollCenter').style.display='block';$('caseRollPointer').style.display='block';}
+function casePreviewHTML(c){const sorted=[...c.items].sort((a,b)=>(RARITY_ORDER[a.rarity]-RARITY_ORDER[b.rarity])||b.chance-a.chance);$('caseTitle').textContent=c.name;$('caseSub').textContent=c.desc+' · '+c.items.length+' предметов · '+money(c.price);$('caseOpenPrice').textContent=money(c.price);$('caseItems').innerHTML=sorted.map((it,idx)=>`<div class="case-item ${it.rarity}" data-caseitem="${idx}" style="padding:8px"><span class="ci-emoji">${it.emoji}</span><div style="min-width:0"><div class="ci-name">${it.name}</div><div class="ci-chance">${it.chance}%</div><div class="ci-rarity">${RARITY_LABEL[it.rarity]}</div></div></div>`).join('');}
+function openCasePreview(id){if(caseRolling)return;const c=CASES.find(x=>x.id===id);if(!c)return;pendingCaseId=id;stopIdleRoll();$('caseRollWrap').style.display='block';$('caseItems').style.display='grid';$('caseOpen').disabled=false;$('caseOpen').innerHTML='Открыть за <span id="caseOpenPrice">'+money(c.price)+'</span>';casePreviewHTML(c);startIdleRoll(c);$('caseModal').classList.add('show');clickSound();}
+$('casesGrid').addEventListener('click',e=>{const c=e.target.closest('[data-case]');if(c)openCasePreview(c.dataset.case);});
+$('caseClose').addEventListener('click',()=>{if(caseRolling)return;stopIdleRoll();$('caseModal').classList.remove('show');pendingCaseId=null;});
+$('caseCancel').addEventListener('click',()=>{if(caseRolling)return;stopIdleRoll();$('caseModal').classList.remove('show');pendingCaseId=null;});
+$('caseItems').addEventListener('click',e=>{const el=e.target.closest('[data-caseitem]');if(!el)return;const c=CASES.find(x=>x.id===pendingCaseId);if(!c)return;const it=c.items[Number(el.dataset.caseitem)];if(!it)return;const price=caseItemPrice(it,c);$('cipEmoji').textContent=it.emoji;$('cipRarity').textContent=RARITY_LABEL[it.rarity];$('cipName').textContent=it.name;$('cipChance').textContent='Шанс: '+it.chance+'%';$('cipPrice').textContent=money(price);$('caseItemPreview').classList.add('show');clickSound();});
+$('caseItemClose').addEventListener('click',()=>$('caseItemPreview').classList.remove('show'));
+$('caseItemPreview').addEventListener('click',e=>{if(e.target.id==='caseItemPreview')$('caseItemPreview').classList.remove('show');});
+function runCaseRoll(c,winItem){caseRolling=true;$('caseOpen').disabled=true;$('caseOpen').textContent='Открываем...';$('caseItems').style.display='none';stopIdleRoll();$('caseRollWrap').style.display='block';const track=$('caseRollTrack');const ITEM_W=90;const REEL=48;const strip=[];for(let i=0;i<REEL;i++){strip.push(c.items[Math.floor(Math.random()*c.items.length)]);}
+const WIN_IDX=Math.floor(REEL/2)+2;strip[WIN_IDX]=winItem;
+track.innerHTML=strip.map(it=>rollItemHTML(it,caseItemPrice(it,c))).join('');
+const wrap=$('caseRollWrap');const wrapW=wrap.getBoundingClientRect().width||320;const center=wrapW/2;const targetCenter=WIN_IDX*ITEM_W+ITEM_W/2;const startX=-(targetCenter-center);track.style.transform='translateX(0px)';track.style.transition='none';
+let start=null,duration=4200;lastTick=0;let lastPass=0;
+function step(now){if(!start)start=now;const t=Math.min(1,(now-start)/duration);const e=easeOutQuint(t);const x=startX*e;track.style.transform=`translateX(${x}px)`;const passed=Math.floor(-x/ITEM_W);if(passed!==lastPass){lastPass=passed;const speed=Math.max(28,180*(1-t)+25);const n=performance.now();if(n-lastTick>speed){lastTick=n;tone(700+Math.random()*300,.02,'square',.01);}}if(t<1)requestAnimationFrame(step);else{track.style.transition='none';track.style.transform=`translateX(${startX}px)`;finishCaseOpen(c,winItem);}}
+requestAnimationFrame(step);}
+function finishCaseOpen(c,g){caseRolling=false;$('caseItems').style.display='grid';$('caseOpen').disabled=false;$('caseOpen').innerHTML='Открыть за <span id="caseOpenPrice">'+money(c.price)+'</span>';
+state.balance-=c.price;
+let dbGift=GIFTS_DATABASE.find(x=>x.name===g.name);
+if(!dbGift){dbGift={id:GIFTS_DATABASE.length+1,name:g.name,emoji:g.emoji,price:Math.round(c.price*2),rarity:g.rarity};GIFTS_DATABASE.push(dbGift);}
+state.inventory.push({uid:Date.now()+Math.random(),giftId:dbGift.id});
+state.history.unshift({emoji:dbGift.emoji,title:'Кейс открыт',detail:c.name+' → '+dbGift.name+' · −'+money(c.price),date:new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}),win:true,status:'ОТКРЫТ'});
+save();renderAll();
+$('caseModal').classList.remove('show');pendingCaseId=null;
+$('resultEmoji').textContent=dbGift.emoji;$('resultEyebrow').textContent='CASE OPENED';$('resultTitle').textContent='Ты получил '+dbGift.name+'!';$('resultText').textContent='Предмет из кейса '+c.name+' уже в инвентаре.';
+$('resultModal').classList.add('show');winSound();haptic('success');
+if(window.confetti){confetti({particleCount:140,spread:85,origin:{y:.62},colors:['#34d399','#fbbf24','#a78bfa','#ffffff']});}
+}
+$('caseOpen').addEventListener('click',()=>{
+ if(caseRolling||!pendingCaseId)return;
+ const c=CASES.find(x=>x.id===pendingCaseId);if(!c)return;
+ if(state.balance<c.price){toast('Недостаточно демо-очков ⭐');haptic('error');return;}
+ const r=Math.random()*100;let acc=0,win=c.items[c.items.length-1];
+ for(const it of c.items){acc+=it.chance;if(r<acc){win=it;break;}}
+ runCaseRoll(c,win);
+});
+initTelegram();renderAll();setSlot('source',null);setSlot('target',null);resizeCanvas();startChanceAnimation();splash();
+</script>
+</body>
+</html>
